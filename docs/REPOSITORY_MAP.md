@@ -72,7 +72,8 @@ Verified 2026-11-24: `zenops-labs` is on **GitHub Free**.
 | Branch protection | **no** (paid feature) | direct pushes to `main` cannot be blocked |
 | Required PR reviewers | **no** | review is a convention |
 | Enforced CODEOWNERS | **no** | CODEOWNERS is documentation |
-| Rulesets | unverified for private repos on Free | must be tested, not assumed |
+| Rulesets | **blocked** — verified 403 "Upgrade to GitHub Pro or make this repository public" | tested, not assumed |
+| Classic branch protection | **blocked** — same 403 | tested |
 | GitHub Actions | included minutes with a monthly cap | keep workflows lean; long matrix builds cost money |
 | Secret scanning | paid on private repos | Gitleaks in CI is the substitute |
 

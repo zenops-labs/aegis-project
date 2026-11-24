@@ -125,7 +125,10 @@ tasks:
     evidence:
       - coordination/repositories.yaml
       - coordination/reports/AEGIS-100/repository-creation.md
-    next_action: Verify ruleset availability on the Free plan and record the result.
+    notes: >
+      Branch protection and repository rulesets were each attempted once and both
+      returned 403 on the Free plan, closing the verification gap in S-11/S-12.
+    next_action: none; Q-01 (AEGIS-111) carries the resulting decision.
 
   # ------------------------------------------------------- awaiting approval
   - id: AEGIS-110

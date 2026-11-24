@@ -7,16 +7,28 @@ The original 13 discovery questions are **closed or converted**. See `docs/DECIS
 ## Still open
 
 ### Q-01 — GitHub plan for private repositories
-`zenops-labs` is on GitHub **Free**. Verified: with GitHub Free for organizations, private repositories get "a limited feature set"; protected branches, required pull request reviewers and enforced CODEOWNERS are listed as paid features (GitHub Team or above).
+`zenops-labs` is on GitHub **Free**.
 
-Consequence: on private repositories the project cannot enforce "no direct push to main", required review, or CODEOWNERS. The DevSecOps story becomes a documentary control instead of an enforced one.
+**Verified on 2026-11-24, not inferred.** Two API calls against `aegis-project` were refused:
+
+```
+POST repos/zenops-labs/aegis-project/rulesets
+  → 403 "Upgrade to GitHub Pro or make this repository public to enable this feature."
+
+PUT  repos/zenops-labs/aegis-project/branches/main/protection
+  → 403 "Upgrade to GitHub Pro or make this repository public to enable this feature."
+```
+
+So repository rulesets **and** classic branch protection are both unavailable on a private repository on this plan. Required reviewers and enforced CODEOWNERS follow the same gate.
+
+Consequence: the project cannot enforce "no direct push to main", required review, or CODEOWNERS. The DevSecOps story becomes a documentary control instead of an enforced one — stated as such in `docs/security/CONTROL_MATRIX.md` (PROC-01, PROC-02) rather than glossed over.
 
 Options:
-1. **Stay on Free**, apply the compensating practices in `docs/security/CONTROL_MATRIX.md` (PR-only by convention, CI check on the branch, independent reviewer recorded in the PR, branch deletion after merge). Zero cost. Controls are advisory.
-2. **Upgrade to GitHub Team** — paid, per user per month, requires the user's payment decision. Controls become enforced.
+1. **Stay on Free**, apply the compensating practices in `docs/security/CONTROL_MATRIX.md` §8 (PR-only by convention, CI check on the branch, reviewer named in the PR body, branch deleted after merge). Zero cost. Controls are advisory, and the case study must say so.
+2. **Upgrade to GitHub Team** — paid, per user per month, requires the owner's payment decision. Controls become enforced. This is a material cost decision and has not been made.
 3. **Make repositories public sooner** — contradicts `D-003` (private first) and needs a G5-style review.
 
-**Needs:** a decision at G1. Default if unanswered: option 1, documented honestly as unenforced.
+**Needs:** a decision. Default if unanswered: option 1, documented honestly as unenforced.
 
 ### Q-02 — Windows preflight
 Two 16 GB Windows laptops. Architecture, WSL2 version, Docker backend, free disk and whether the team can install CLI tools are all unverified. `scripts/preflight.sh` has not been run on them.

@@ -84,7 +84,7 @@ Cilium, Hubble, service mesh, Falco/Tetragon, KEDA, Karpenter, Argo Rollouts, pr
 
 | ID | Question | Blocks | Needed at |
 | --- | --- | --- | --- |
-| Q-01 | GitHub organisation plan: stay on Free and accept no branch protection on private repos, or pay for Team (~$4/user/month) | Protected branches, required reviews, enforced CODEOWNERS | G1 |
+| Q-01 | GitHub organisation plan: stay on Free and accept no branch protection on private repos, or pay for Team (~$4/user/month). **Verified:** Free refuses both rulesets and branch protection on private repos (403) | Protected branches, required reviews, enforced CODEOWNERS | **Now** — decision needed |
 | Q-02 | Windows laptop preflight results (architecture, WSL2, Docker, disk) | Whether the four-day plan runs on all three machines | Before day 1 |
 | Q-03 | AWS account, MFA, region, quota and credit eligibility | Any Layer 3 work | G3 |
 | Q-04 | Maximum out-of-pocket spend and total lab cost cap | Real apply | G3, after the estimate |

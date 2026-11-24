@@ -11,11 +11,12 @@ Project Aegis is a **learning and portfolio project for three engineers**, not a
 | Fact | State |
 | --- | --- |
 | Control repository | Local Git repository, initialized in G0 |
-| GitHub organization | `zenops-labs` (verified via `gh`, GitHub Free plan) |
-| Remote repositories | Created in G1 as five private repositories — see [repository map](docs/REPOSITORY_MAP.md) |
+| GitHub organization | `zenops-labs` (verified via `gh`, GitHub Free plan, admin membership) |
+| Remote repositories | Five private repositories created and pushed — see [repository map](docs/REPOSITORY_MAP.md) |
+| Branch protection | **Not available.** Verified: Free plan refuses rulesets and branch protection on private repos (403) |
 | Application code | Not started |
 | AWS account / spend | None. No AWS resources, no billing, no credentials |
-| Tool research | Started. Emulator finding is decisive; see [emulator coverage](docs/research/EMULATOR_COVERAGE.md) |
+| Tool research | Emulator verified by direct test; see [emulator coverage](docs/research/EMULATOR_COVERAGE.md) |
 
 ## Read this first
 

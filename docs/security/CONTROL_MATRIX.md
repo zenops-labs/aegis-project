@@ -86,8 +86,8 @@ Never write "compliant". In this project that word is banned.
 
 | ID | Control | Status | Note |
 | --- | --- | --- | --- |
-| PROC-01 | Pull request required for every change to `main` | **Planned, not enforceable** | GitHub Free cannot protect branches on private repos (Q-01). Compensating: documented convention, CI status check on the branch, reviewer recorded in the PR body |
-| PROC-02 | Independent reviewer (builder ≠ evaluator) | **Planned, not enforceable** | Same plan limitation, plus only one org member today (Q-05) |
+| PROC-01 | Pull request required for every change to `main` | **Not enforceable — verified** | GitHub Free refuses rulesets and branch protection on private repos (403). Compensating: documented convention, CI status check on the branch, reviewer named in the PR body |
+| PROC-02 | Independent reviewer (builder ≠ evaluator) | **Not enforceable — verified** | Same plan limitation, plus only one org member today (Q-05) |
 | PROC-03 | ADR for every material decision | Planned | `docs/adr/` |
 | PROC-04 | Approval record per major task | Planned | `coordination/APPROVALS.md` |
 | PROC-05 | No force-push, no history rewrite | Planned | convention + training |

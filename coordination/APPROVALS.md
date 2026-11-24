@@ -15,7 +15,7 @@ Status values: `Not requested` · `Awaiting approval` · `Approved` · `Rejected
 | `AEGIS-020` | Research the official AWS Emulator: build, run, and call the API locally | local container only; no AWS account, no cloud resource; telemetry disabled | $0 | **Approved** | 2026-11-24 | D-005 plus the user's instruction to initialize well; read-only with respect to AWS |
 | `AEGIS-100` | Create the five private repositories under `zenops-labs` and push the initial scaffolds | new private repositories; no visibility change, no collaborator invite, no billing change | $0 | **Approved** | 2026-11-24 | user: "this is the dedicated gh org i've created for this project, use gh cli to do the things, initialize the project well" |
 
-`AEGIS-100` is the one approval a reviewer should scrutinise most. It is derived from a direct user instruction, not from a phase gate. If the user intended only local work, the repositories are empty and private and can be deleted without loss. **Rollback:** `gh repo delete zenops-labs/<name> --yes` for each of the five, or archive them with `gh repo edit --visibility` unchanged and `--archived`.
+`AEGIS-100` is the one approval a reviewer should scrutinise most. It is derived from a direct user instruction, not from a phase gate. If the user intended only local work, the repositories are empty of implementation and can be deleted without loss. **Rollback:** `gh repo delete zenops-labs/<name> --yes` for each of the five. Evidence: `coordination/reports/AEGIS-100/repository-creation.md`.
 
 ## Awaiting approval
 
