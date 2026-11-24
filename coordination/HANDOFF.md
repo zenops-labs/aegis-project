@@ -18,6 +18,7 @@ G0 is complete. The five private repositories exist and the control documentatio
 | AWS | no account, no resources, no credentials, no spend |
 | Visibility | private everywhere |
 | Tools verified | see `coordination/repositories.yaml` → `toolchain` |
+| Tooling language | Go for repository tooling, Rust for services (D-109); no interpreter scripts |
 | Docker | colima running, 4 CPU, 7.7 GiB, arm64 |
 | Emulator | smoke-tested; container removed after the test |
 
@@ -81,13 +82,16 @@ Please decide:
 4. **Do not add a sixth repository** without an ADR (D-001).
 5. **Do not "fix" `skills-lock.json` by regenerating hashes** without re-verifying content — that would launder an unresolved provenance problem.
 6. **Do not trust a documentation-only `AGENTS.md`.** Each repository's instructions say which commands are verified; most are not yet runnable because the code does not exist.
+7. **Do not add an interpreter script.** `tools/validate` is Go (D-109) because macOS system Ruby is 2.6.10, end-of-life since 2021. If a check is missing, add a subcommand there, plus a test that fails when the invariant breaks.
+8. **YAML list items containing `": "` are mappings, not strings.** Two `acceptance` entries were written as `- If Free: …` and silently became maps. Quote them.
 
 ## How to verify the repository is healthy
 
 ```bash
-make validate      # registry schema, JSON, links, forbidden files
-make status        # git state and task counts
+make validate        # registry schema, repository map, JSON, links, forbidden files
+make validate-test   # the validator's own Go tests
+make status          # git state and task counts
 bash scripts/preflight.sh
 ```
 
-`make validate` passed at the time of this handoff. If it fails now, the failure is the first thing to fix.
+`make validate` passed at the time of this handoff, including with `GOPROXY=off`, because the validator's only dependency is vendored. If it fails now, the failure is the first thing to fix.

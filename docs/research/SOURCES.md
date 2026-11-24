@@ -23,6 +23,8 @@ Accessed: **2026-11-24** unless stated.
 | S-12b | `gh api -X POST repos/zenops-labs/aegis-project/rulesets` and `-X PUT …/branches/main/protection` | 2026-11-24 | **Verified:** both return 403 "Upgrade to GitHub Pro or make this repository public to enable this feature." on a private repository on the Free plan | — |
 | S-13 | https://www.apache.org/licenses/LICENSE-2.0.txt | accessed 2026-11-24 | Canonical Apache-2.0 text used unmodified for `LICENSE` | — |
 | S-14 | `gh --version`, `gh auth status`, `gh api user`, `gh api orgs/zenops-labs` | 2026-11-24 | CLI 2.96.0, identity `WarunaUdara`, token scopes `gist read:org repo workflow`, org `zenops-labs` on the **Free** plan, admin membership, 0 repositories | Org billing and policies beyond the API response |
+| S-15 | local `go version`; `/opt/homebrew/Cellar/go/1.26.1/LICENSE` | go1.26.1 darwin/arm64, installed 2026-11-24 | Toolchain for repository tooling (D-109). Licence **BSD-3-Clause**, read from the installed licence file | Nothing: version and licence observed locally |
+| S-16 | `go.yaml.in/yaml/v3` v3.0.6, vendored at `tools/validate/vendor/`, licence file read after `go mod vendor` | v3.0.6, 2026-11-24 | The validator's only third-party dependency. Licence **dual MIT / Apache-2.0**. Vendored so `make validate` needs no network | Transitive risk: none, the module has no other dependencies |
 
 ## Sources not yet consulted (blocking research tasks)
 

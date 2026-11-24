@@ -78,6 +78,23 @@ Cilium, Hubble, service mesh, Falco/Tetragon, KEDA, Karpenter, Argo Rollouts, pr
 ### D-108 — Single cluster, three namespaces — **Confirmed for the lab (R-011)**, implementation **Provisional**
 `dev`, `staging`, `prod-sim` namespaces with per-namespace RBAC, quotas, default-deny network policy, separate DB roles, NATS subjects/credentials and cache namespaces. Documented as soft isolation. The enterprise comparison (accounts, clusters, SCPs) is written, not built.
 
+### D-109 — Repository tooling is Go; services are Rust; operators are CNCF — **Confirmed** (owner instruction, 2026-11-24)
+Owner instruction: "I prefer Go, Rust, or CNCF projects, latest, and most optimal."
+
+The split it implies:
+
+| Layer | Language | Why |
+| --- | --- | --- |
+| Application services | Rust | Chosen in ADR-0004 for the request path: no GC pause, memory safety, one static binary |
+| Repository and build tooling | Go | Compiles to one binary with no interpreter to drift, is the language most CNCF tooling is written in, and the toolchain is already on every participant machine |
+| Anything an operator runs | A CNCF project | Do not hand-write what a maintained project already does |
+
+Why the earlier Ruby validator was wrong, recorded because it was a real mistake: macOS ships Ruby 2.6.10, end-of-life since April 2021 and unpatched. A check that gates commits touching security controls must not run on an abandoned interpreter, and Ruby appeared nowhere else in the project. It also carried a live bug: `%w[Ready "In progress"]` yields `["Ready", "\"In progress\""]`, so the "major task cannot start unapproved" gate never fired for `In progress`.
+
+Consequence: `tools/validate` is a Go module with one vendored dependency (`go.yaml.in/yaml/v3`, Apache-2.0/MIT), so validation needs no network and cannot drift. Interpreters are not added to the toolchain for scripting.
+
+**Overturned by:** a measured build-time or ergonomics problem that justifies a different tooling language, recorded as a new decision.
+
 ---
 
 ## Part C — Open items

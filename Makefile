@@ -24,17 +24,30 @@ help: ## Show available targets
 
 ##@ Validation
 
+# Repository tooling is Go by D-109. `go run` reuses the build cache so this is
+# fast without shipping a binary, and the vendor directory means it needs no
+# network and cannot drift under us.
+VALIDATE := cd tools/validate && go run .
+
 .PHONY: validate
 validate: ## Run every local check: registry schema, JSON, links, forbidden files
-	@ruby scripts/validate.rb
+	@$(VALIDATE) all
 
 .PHONY: links
 links: ## Check relative markdown links only
-	@ruby -e 'load "scripts/validate.rb"' 2>/dev/null || ruby scripts/validate.rb
+	@$(VALIDATE) links
 
 .PHONY: lint-yaml
 lint-yaml: ## Parse every YAML file in the repository
-	@ruby -ryaml -e 'Dir.glob("**/*.{yaml,yml}").reject{|f| f.include?("/.git/")}.each{|f| begin; YAML.safe_load(File.read(f), aliases: false); rescue => e; puts "FAIL #{f}: #{e.message}"; exit 1; end}; puts "yaml ok"'
+	@$(VALIDATE) yaml
+
+.PHONY: validate-test
+validate-test: ## Run the validator's own tests
+	@cd tools/validate && go test ./...
+
+.PHONY: validate-build
+validate-build: ## Build the validator binary to bin/validate
+	@cd tools/validate && go build -o ../../bin/validate .
 
 ##@ Preflight
 
@@ -78,5 +91,4 @@ guard: ## Fail if a forbidden artefact is staged for commit
 status: ## Show repository and task state
 	@git status --short --branch
 	@echo ""
-	@ruby -ryaml -e 'd=YAML.safe_load(File.read("coordination/tasks.yaml"), aliases: false); \
-	  d["tasks"].group_by{|t| t["status"]}.sort.each{|s,ts| printf("%-18s %d\n", s, ts.length)}'
+	@$(VALIDATE) status

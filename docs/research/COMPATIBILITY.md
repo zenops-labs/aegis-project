@@ -18,6 +18,8 @@
 | Helm | v4.2.3 | `helm version --short` |
 | OpenTofu | v1.12.5 | `tofu version` |
 | Rust | 1.97.1 | `rustc --version`, `cargo --version` |
+| Go | 1.26.1 darwin/arm64 | `go version` — runs repository tooling (D-109) |
+| Ruby | 2.6.10, system | **Deliberately unused.** End-of-life since 2021 and unpatched; nothing in this project may depend on it |
 | Bun / Node / Python | 1.4.2 / v22.23.1 / 3.14.3 | — |
 | k6 | v1.5.0 | `k6 version` |
 | Trivy | 0.70.0 | `trivy --version` |

@@ -1,7 +1,8 @@
 name: validate
 
-# Documentation-only validation. No secrets, no cloud credentials, no third-party
-# actions beyond the first-party checkout. Runs on push and pull request.
+# Documentation-only validation. No secrets, no cloud credentials, no
+# third-party actions beyond checkout and the Go toolchain setup. Runs on push
+# and pull request.
 #
 # Supply-chain note: pin actions to a commit SHA before this workflow is relied
 # on for anything beyond a syntax check. Recorded as a TODO in
@@ -21,12 +22,20 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          # The validator declares its own toolchain, so CI and the owner's Mac
+          # cannot silently drift apart.
+          go-version-file: tools/validate/go.mod
+          cache: false
       - name: Show environment
-        run: |
-          ruby --version
-          python3 --version
+        run: go version
+      - name: Test the validator
+        run: go test ./...
+        working-directory: tools/validate
       - name: Validate registry, JSON and links
-        run: ruby scripts/validate.rb
+        run: go run . all
+        working-directory: tools/validate
       - name: Scan for committed secrets
         run: |
           # Gitleaks via the project's own pinned version is preferred. Until it

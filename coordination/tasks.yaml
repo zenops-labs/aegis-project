@@ -73,6 +73,34 @@ tasks:
       - git log on main in aegis-project
     next_action: none.
 
+  - id: AEGIS-004
+    title: Replace the Ruby validation script with a Go tool
+    phase: G0
+    status: Done
+    owner_role: lead
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-11-24
+      reference: coordination/APPROVALS.md
+      scope: >
+        Owner instruction: "why there is ruby code, i prefer go, rust, or cncf
+        projects, latest, and most optimal". Tooling language change only.
+    repositories: [aegis-project]
+    requirements: [R-020]
+    decisions: [D-109]
+    acceptance:
+      - No interpreter-based script remains in the repository.
+      - The Go validator reproduces every previous check and adds dependency-cycle detection.
+      - The validator has tests that fail when an invariant is broken.
+      - make validate passes with no network access, from the vendored dependency.
+    evidence:
+      - tools/validate/main.go
+      - tools/validate/main_test.go
+      - docs/DECISIONS.md D-109
+      - docs/research/SOURCES.md S-15, S-16
+    next_action: none.
+
   - id: AEGIS-020
     title: "Research: install, run and smoke-test the official AWS Emulator"
     phase: G0
@@ -163,8 +191,8 @@ tasks:
     decisions: [D-003]
     acceptance:
       - A decision is recorded in docs/OPEN_QUESTIONS.md and docs/DECISIONS.md.
-      - If Free: the compensating practices are written and labelled unenforced.
-      - If paid: the upgrade is an explicit, approved action.
+      - "If Free: the compensating practices are written and labelled unenforced."
+      - "If paid: the upgrade is an explicit, approved action."
     next_action: Ask the owner for a decision.
 
   - id: AEGIS-020b

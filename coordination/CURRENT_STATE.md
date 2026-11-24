@@ -30,6 +30,7 @@ The control documentation is written and reconciled against the user's eight con
 | GitHub plan limitation verified by test, not inference (rulesets and branch protection both 403) | `docs/research/SOURCES.md` S-12b, `docs/security/CONTROL_MATRIX.md` PROC-01/02 |
 | Validation workflow green on both pushed commits | `gh run list --repo zenops-labs/aegis-project` |
 | `make validate` passes locally; Gitleaks found no leaks in the working tree | run output recorded in the commit message trail |
+| Ruby validator replaced by a Go tool (`tools/validate`), with its own tests and a vendored dependency | `tools/validate/`, `docs/DECISIONS.md` D-109, AEGIS-004 |
 
 ## Not done, deliberately
 
@@ -48,6 +49,8 @@ The control documentation is written and reconciled against the user's eight con
 3. **GitHub Free cannot enforce review on private repositories.** This is recorded as an unenforced control, not hidden, and is Q-01.
 4. **`skills-lock.json` does not verify** against the installed skill files. Provenance is unresolved (AEGIS-021).
 5. **Docker is colima**, verified working; a port-53 forwarding warning was observed and not investigated.
+6. **Tooling language is Go, services are Rust (D-109).** The previous Ruby validator ran on macOS system Ruby 2.6.10, end-of-life since 2021, and hid a YAML bug: two `acceptance` criteria in `tasks.yaml` were mappings, not strings, because `- If Free: …` is valid YAML for a mapping. The Go tool decodes strictly and caught it.
+7. **`make validate` needs no network.** The only dependency is vendored, so a fresh clone validates offline.
 
 ## Next concrete action
 

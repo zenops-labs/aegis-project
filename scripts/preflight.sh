@@ -65,6 +65,7 @@ probe "tofu" tofu version
 probe "terraform" terraform version
 probe "rustc" rustc --version
 probe "cargo" cargo --version
+probe "go" go version
 probe "bun" bun --version
 probe "node" node --version
 probe "python3" python3 --version
