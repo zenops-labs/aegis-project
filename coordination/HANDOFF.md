@@ -12,8 +12,9 @@ G0 is complete. The five private repositories exist and the control documentatio
 | Item | Value |
 | --- | --- |
 | Control repository | `zenops-labs/aegis-project`, private, branch `main` |
-| Last commit | see `git log -1 --format='%H %s'` |
+| Last commit | `8dd1015` and later — run `git log -1 --format='%H %s'` |
 | Repositories created | five, all private, all empty of application code |
+| CI | `validate` workflow green on both pushed commits |
 | AWS | no account, no resources, no credentials, no spend |
 | Visibility | private everywhere |
 | Tools verified | see `coordination/repositories.yaml` → `toolchain` |
@@ -76,9 +77,10 @@ Please decide:
 
 1. **Do not trust the emulator's issue tracker.** It moves faster than its documentation. A document in this repository was already corrected once for exactly this.
 2. **Do not treat namespace isolation as tenancy.** The security documents say so; keep saying so.
-3. **Do not claim enforced review.** It is not enforceable on the current plan.
+3. **Do not claim enforced review.** Verified: both rulesets and branch protection return 403 on a private repo on the Free plan. This is not an inference from the pricing page.
 4. **Do not add a sixth repository** without an ADR (D-001).
 5. **Do not "fix" `skills-lock.json` by regenerating hashes** without re-verifying content — that would launder an unresolved provenance problem.
+6. **Do not trust a documentation-only `AGENTS.md`.** Each repository's instructions say which commands are verified; most are not yet runnable because the code does not exist.
 
 ## How to verify the repository is healthy
 

@@ -26,7 +26,10 @@ The control documentation is written and reconciled against the user's eight con
 | Emulator coverage matrix with observed results | `docs/research/EMULATOR_COVERAGE.md` |
 | Skill audit, including the lockfile hash mismatch finding | `docs/research/SKILL_AUDIT.md` |
 | Agent protocol, approvals register, task registry, schema | `coordination/` |
-| Five private repositories created with initial scaffolds | `coordination/repositories.yaml`, `gh repo view` |
+| Five private repositories created with initial scaffolds | `coordination/reports/AEGIS-100/repository-creation.md`, `gh repo list zenops-labs` |
+| GitHub plan limitation verified by test, not inference (rulesets and branch protection both 403) | `docs/research/SOURCES.md` S-12b, `docs/security/CONTROL_MATRIX.md` PROC-01/02 |
+| Validation workflow green on both pushed commits | `gh run list --repo zenops-labs/aegis-project` |
+| `make validate` passes locally; Gitleaks found no leaks in the working tree | run output recorded in the commit message trail |
 
 ## Not done, deliberately
 
