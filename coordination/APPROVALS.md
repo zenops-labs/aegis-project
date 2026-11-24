@@ -56,6 +56,10 @@ Because the ADRs are adopted without a separate review round, each accepted ADR 
 | `AEGIS-120` | Invite the other two team members to `zenops-labs` | org membership change | $0 | **Awaiting approval** | usernames and explicit approval (Q-05) |
 | `AEGIS-061` | Local k3d cluster with Cilium CNI and Hubble | local Docker containers only; no cloud resource | $0 | **Approved** | 2026-11-25 | owner instruction: production-grade networking, Cilium and eBPF |
 | `AEGIS-062` | CI pipelines, trivy/gitleaks scanning, SBOM, canonical contract pinning | workflow files and local code; no push, no PR | $0 | **Approved** | 2026-11-25 | owner instruction: automated DevOps, industrial best practice |
+| `AEGIS-063` | Observability stack, dashboards as code, alerts and runbooks | manifests and local files | $0 | **Approved** | 2026-11-25 | owner instruction: monitoring and observability must be there |
+| `AEGIS-064` | Argo CD GitOps, ApplicationSet promotion, EKS best-practices guide | manifests and documentation; controller installed locally | $0 | **Approved** | 2026-11-25 | owner instruction: automated GitOps; ADR-0005 accepted |
+| `AEGIS-056` | Supply-chain pipeline with SBOM, scanning, signing and admission verification | CI workflow changes in three repositories; signing identity needed | $0 locally | **Awaiting approval** | `cosign` is not installed and installing global tools needs explicit approval; ADR-0007 accepted but rule 4 is audit-only |
+| `AEGIS-065` | Load baseline and failure experiments (k6) | local containers only | $0 | **Awaiting approval** | needs a working cluster first (AEGIS-061) |
 
 ### `AEGIS-062` — what was and was not done, 2026-11-25
 
@@ -71,10 +75,6 @@ Incidental finding worth passing on: `tools/validate` parses `coordination/task-
 as JSON but does **not** validate `tasks.yaml` against it; `checkTasks` decodes into a
 struct and ignores unknown keys. An undocumented field added to a task is silently
 accepted. Raised as a follow-up, not fixed in `AEGIS-062`.
-| `AEGIS-063` | Observability stack, dashboards as code, alerts and runbooks | manifests and local files | $0 | **Approved** | 2026-11-25 | owner instruction: monitoring and observability must be there |
-| `AEGIS-064` | Argo CD GitOps, ApplicationSet promotion, EKS best-practices guide | manifests and documentation; controller installed locally | $0 | **Approved** | 2026-11-25 | owner instruction: automated GitOps; ADR-0005 accepted |
-| `AEGIS-056` | Supply-chain pipeline with SBOM, scanning, signing and admission verification | CI workflow changes in three repositories; signing identity needed | $0 locally | **Awaiting approval** | `cosign` is not installed and installing global tools needs explicit approval; ADR-0007 accepted but rule 4 is audit-only |
-| `AEGIS-065` | Load baseline and failure experiments (k6) | local containers only | $0 | **Awaiting approval** | needs a working cluster first (AEGIS-061) |
 
 ## Not requested
 
