@@ -13,6 +13,15 @@ The work stopped at the boundary this phase cannot cross without a decision: **a
 runner does not exist**, so every workflow is written and unexecuted. That is a real
 blocker, not a formality, and `AEGIS-062` records it as such.
 
+**2026-11-25 update — AEGIS-061 is done.** A local k3d cluster runs with Cilium 1.20.5 as the only CNI and the only policy enforcer, Hubble enabled, verified and measured. Evidence: `coordination/reports/AEGIS-061/cluster-and-cilium.md`. Two things a next agent must read there before trusting the environment:
+
+1. **The DNS rule was broken and is now fixed.** As committed in `aegis-gitops` before 2026-11-25, `allow-egress-dns` admitted only CoreDNS pod IPs, not the kube-dns ClusterIP. A pod with default-deny in force could therefore resolve nothing, which presents as a broken workload rather than a policy gap. Fixed in `aegis-gitops` commit `6f47ad2` by adding an `ipBlock` egress rule for `10.43.0.10/32` on port 53. Verified: a policy-enforced pod now resolves both `github.com` and `aegis-api.aegis-dev.svc.cluster.local`. If you see resolution failures again, check that this rule survived any overlay change.
+2. **The cluster in the colima guest is shared.** Four workstreams converge on one k3d cluster; Argo CD, Prometheus and kube-state-metrics arrived while AEGIS-061 was being measured. Before creating a cluster run `k3d cluster list`, and before measuring memory run `helm list -A` so the number is attributed.
+
+3. **`aegis-platform` was applied by hand, not from Git.** Its namespace and network policies carry `kubectl.kubernetes.io/last-applied-configuration` and no matching files exist under `aegis-gitops`. That is a GitOps violation in the one repository whose whole purpose is to prevent it. Accounted for under AEGIS-063.
+
+The node container uses **1.76 GiB of 7.74 GiB** with everything above running, and the guest had 5.75 GiB available. Memory is not the near-term constraint; the **4 vCPU** will be.
+
 ## Exact state
 
 | Item | Value |

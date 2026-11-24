@@ -55,7 +55,8 @@ The control documentation is written and reconciled against the user's eight con
 - No load or failure experiment executed: needs G2/G4.
 - No visibility change: needs G5.
 - No collaborator invited: needs approval and usernames.
-- Windows preflight not run: nobody has executed the script on those machines.
+| Windows preflight not run: nobody has executed the script on those machines. |
+| Local k3d cluster with Cilium 1.20.5, Hubble enabled, measured at 1.76 GiB node container | `coordination/reports/AEGIS-061/cluster-and-cilium.md`, `aegis-gitops` commits `bf13ad8`, `7443cbe`, `e29ec93` |
 
 ## Key findings a next agent must not lose
 
