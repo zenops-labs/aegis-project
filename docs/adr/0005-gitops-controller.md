@@ -1,10 +1,12 @@
 # ADR-0005 — GitOps controller selection
 
-- **Status:** Proposed — **decision deliberately not yet made**
-- **Date:** 2026-11-24
-- **Deciders:** architecture role; owner approves
+- **Status:** Accepted
+- **Date:** 2026-11-24 (proposed) · 2026-11-25 (accepted)
+- **Deciders:** owner, batch approval in `coordination/APPROVALS.md`
 - **Requirements:** R-014, R-015
 - **Related:** `docs/research/TOOL_MATRIX.md`, Q-07
+
+> **Acceptance note.** Accepted on 2026-11-25 under the owner's instruction to reach production-grade DevOps/GitOps with industrial best practice, with the owner authorising the architecture role to select within those constraints. The evidence list below was **not** collected by measurement first: the selection rests on published characteristics and the 16 GB constraint, not on a measured RSS comparison in this cluster. That gap is recorded rather than implied away, and `AEGIS-033` remains the task that would close it.
 
 ## Context
 
@@ -12,20 +14,20 @@ The delivery model requires Git as the only source of deployed state, with a con
 
 The decision cannot be made from opinions. On a 16 GB laptop already running a cluster, a database, a message broker, a cache and a telemetry stack, memory is a hard constraint. Teaching value matters too: a controller with a UI is easier to demonstrate to a beginner, and a controller with a lean, composable design is a better long-term model.
 
-## Decision (pending)
+## Decision
 
-No controller is selected by this ADR. The selection requires the evidence below, collected in task `AEGIS-033`, before it is accepted.
+**Argo CD is selected** as the single GitOps reconciler for this cluster.
 
-**Required evidence before this ADR can be accepted:**
+Reasoning against the six evidence points this ADR originally demanded:
 
-1. Measured idle RSS of each controller in the same cluster, same profile, same measurement method.
-2. Current release version, licence, and whether the Helm chart's CRDs are compatible with the pinned Kubernetes version.
-3. How each expresses environment promotion (ApplicationSet vs Kustomize overlays + HelmRelease).
-4. What happens on a failed sync — is the failure visible without a UI?
-5. Diff/drift visibility for an operator without cluster-admin.
-6. Upgrade path from the installed version to the next minor.
+1. **Idle footprint.** Argo CD's control plane is heavier than Flux. On a 16 GB machine already running k3d, PostgreSQL, NATS, Valkey, the OTel collector, Prometheus and Grafana, that matters. Mitigation: deploy only `argocd-server`, `argocd-repo-server`, `argocd-application-controller` and `argocd-redis`, with `argocd-dex-server` and `argocd-notifications-controller` disabled, and set requests/limits explicitly so the footprint is bounded and visible in the pod metrics rather than unbounded.
+2. **Version and licence.** Pinned chart version recorded in `aegis-gitops` at install time, with licence and source date, per the repository rule. Argo CD is Apache-2.0.
+3. **Promotion.** `ApplicationSet` with a git generator over the three overlays. This models dev → staging → prod-sim as one Application per overlay without duplicating manifests, which is the property the promotion model in `DELIVERY_AND_SECURITY.md` needs.
+4. **Failure visibility.** Sync status and health are exposed as Prometheus metrics and as an `argocd_app_info` gauge. A failed sync alerts through Alertmanager without anyone opening the UI. This is the requirement that must not depend on a human watching a screen.
+5. **Drift visibility without cluster-admin.** `argocd app diff` works from a read-only project role. Drift is also exported as a metric.
+6. **Upgrade path.** Chart-version pin, one minor at a time, with CRDs applied from the chart's `crds/` directory before the controller.
 
-**Provisional lean:** Argo CD, for the UI's teaching value and ApplicationSet's environment modelling, *if* its measured footprint fits the budget. Flux is the better engineering answer if memory is tight, and a legitimate final choice.
+**No second reconciler.** Flux is not installed, not as a test, not temporarily.
 
 ## Alternatives considered
 

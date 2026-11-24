@@ -1,11 +1,13 @@
 # ADR-0007 — Policy engine and supply-chain enforcement
 
-- **Status:** Proposed
-- **Date:** 2026-11-24
-- **Deciders:** architecture role; owner approves
+- **Status:** Accepted
+- **Date:** 2026-11-24 (proposed) · 2026-11-25 (accepted)
+- **Deciders:** owner, batch approval in `coordination/APPROVALS.md`
 - **Requirements:** R-012
 - **Related:** `docs/architecture/DELIVERY_AND_SECURITY.md`, `docs/security/CONTROL_MATRIX.md`
 - **Does not decide:** the GitOps controller (ADR-0005) or the ingress (ADR-0006)
+
+> **Acceptance note.** Accepted 2026-11-25 alongside ADR-0005. One constraint has changed since it was drafted: `cosign` is **not installed** on this machine and installing global tools was a standing prohibition. Keyless signing therefore needs either a separate approval to install `cosign`, or a CI-only signing path that never runs locally. Until that is resolved, rules 3 and the signed-image rule are **mapped but not enforced**, and that must be stated in the control matrix rather than assumed.
 
 ## Context
 
@@ -23,7 +25,9 @@ A second constraint: the pipeline itself is a trust boundary. Signing without ve
 4. **Exceptions expire.** An exception is a policy resource with an expiry date and a named owner; it is reviewed in the PR that adds it.
 5. **No policy may be weakened to make a build pass.** If a workload cannot meet a rule, the exception is documented.
 
-Kyverno is the provisional choice because it uses Kubernetes resources for policy (one less language to learn in four days) and provides `verifyImages` in the same engine. Gatekeeper with Rego remains the documented alternative and the better long-term investment.
+Kyverno is selected as the single policy engine, because it uses Kubernetes resources for policy and provides `verifyImages` in the same engine, which keeps one language and one controller for admission and signature verification.
+
+**Enforcement is staged, and the stage is recorded in the control matrix.** Rules 1 (no privileged), 2 (no missing limits) and 3 (no digest-less images) are enforced from day one. Rule 4 (signed images) depends on `cosign` and a CI identity, and is deployed in `Audit` mode until signing exists. Audit mode is a labelled state, not a silent pass.
 
 ## Alternatives considered
 

@@ -1,6 +1,6 @@
 # ADR-0003 — Contract ownership, versioning and cross-repository pinning
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-24
 - **Deciders:** architecture role, pending owner approval
 - **Requirements:** R-009, R-015
