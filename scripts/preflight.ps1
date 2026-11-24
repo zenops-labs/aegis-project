@@ -56,6 +56,7 @@ Section 'build and iac'
 Probe 'tofu' 'tofu' @('version')
 Probe 'rustc' 'rustc' @('--version')
 Probe 'cargo' 'cargo' @('--version')
+Probe 'go' 'go' @('version')
 Probe 'node' 'node' @('--version')
 Probe 'python3' 'python' @('--version')
 

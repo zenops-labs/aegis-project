@@ -38,6 +38,7 @@ kind version            # 0.33.0
 helm version --short    # v4.2.3
 tofu version            # v1.12.5
 cargo --version         # 1.97.1
+go version              # go1.26.1 darwin/arm64; runs repository tooling
 k6 version
 trivy --version         # 0.70.0
 gitleaks version        # 8.30.1
@@ -48,10 +49,11 @@ Missing and expected later: `aws`, `cosign`, `argocd`, `flux`, `terraform`. Do n
 ## Validation
 
 ```bash
-make validate           # docs links, YAML/JSON syntax, task registry schema
+make validate           # task registry schema, repository map, JSON, links, forbidden files
+make validate-test      # the validator's own Go tests
 ```
 
-`make validate` is the local gate for documentation changes. Report anything it skips.
+`make validate` delegates to `tools/validate` (Go, D-109). It runs offline from a vendored dependency. It is the local gate for documentation changes; report anything it skips. Do not add an interpreter-based script here — add a subcommand to `tools/validate` instead.
 
 ## Writing style
 

@@ -114,6 +114,7 @@ toolchain:
     tofu: v1.12.5
     rustc: 1.97.1
     cargo: 1.97.1
+    go: go1.26.1 (darwin/arm64)
     bun: 1.4.2
     node: v22.23.1
     python3: 3.14.3
