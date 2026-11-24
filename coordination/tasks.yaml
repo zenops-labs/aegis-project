@@ -134,12 +134,17 @@ tasks:
   - id: AEGIS-110
     title: Adopt ADR-0002 and ADR-0004 as the architecture baseline
     phase: G1
-    status: Awaiting approval
+    status: Done
     owner_role: architect
     major_task: true
     approval:
-      status: Awaiting approval
+      status: Approved
+      date: 2026-11-25
       reference: coordination/APPROVALS.md
+      scope: >-
+        Owner batch approval overrides the per-task D-008 cadence. ADRs adopted
+        without a separate review round; the fact is recorded in each ADR and in
+        docs/DECISIONS.md.
     repositories: [aegis-project]
     requirements: [R-004, R-006, R-008, R-009]
     decisions: [D-101, D-102]
@@ -147,7 +152,12 @@ tasks:
     acceptance:
       - The owner approves both ADRs or requests changes.
       - ADR status changes from Proposed to Accepted.
-    next_action: Ask the owner to approve or amend.
+    evidence:
+      - docs/adr/0002-three-layer-environments.md
+      - docs/adr/0004-application-runtime-topology.md
+      - docs/DECISIONS.md
+      - coordination/APPROVALS.md
+    next_action: none; changes arrive as new change requests.
 
   - id: AEGIS-111
     title: "Decide Q-01: GitHub Free with advisory controls, or a paid plan with enforced review"
@@ -163,19 +173,24 @@ tasks:
     decisions: [D-003]
     acceptance:
       - A decision is recorded in docs/OPEN_QUESTIONS.md and docs/DECISIONS.md.
-      - If Free: the compensating practices are written and labelled unenforced.
-      - If paid: the upgrade is an explicit, approved action.
+      - "If Free: the compensating practices are written and labelled unenforced."
+      - "If paid: the upgrade is an explicit, approved action."
     next_action: Ask the owner for a decision.
 
   - id: AEGIS-020b
     title: "Research: extend emulator matrix and attempt a local tofu apply"
     phase: G1
-    status: Awaiting approval
+    status: In progress
     owner_role: research
     major_task: true
     approval:
-      status: Awaiting approval
+      status: Approved
+      date: 2026-11-25
       reference: coordination/APPROVALS.md
+      scope: >-
+        Local emulator container and local files only. No AWS account, no cloud
+        resource, no AWS CLI installation. Emulator driven by the Makefile and the
+        documented Docker procedure.
     repositories: [aegis-project, aegis-infrastructure]
     requirements: [R-006]
     decisions: [D-102]
@@ -184,7 +199,11 @@ tasks:
       - Network operations (internet gateway, route table, association, describe) are called and recorded.
       - A real OpenTofu network module is applied against the emulator; every provider error is recorded.
       - The coverage matrix is updated with observed results only.
-    next_action: Awaiting approval.
+    evidence:
+      - coordination/reports/AEGIS-020b/emulator-matrix-and-tofu-apply.md
+      - docs/research/EMULATOR_COVERAGE.md
+      - aegis-infrastructure/modules/network
+    next_action: In progress under the 2026-11-25 batch approval; evidence files are written by the delegated infrastructure work.
 
   - id: AEGIS-030
     title: "Research: EKS supported versions, add-on versions and support windows"
@@ -303,19 +322,21 @@ tasks:
   - id: AEGIS-050
     title: Build the four-day milestone backlog with dependencies and acceptance tests
     phase: G1
-    status: Awaiting approval
+    status: In progress
     owner_role: planner
     major_task: true
     approval:
-      status: Awaiting approval
+      status: Approved
+      date: 2026-11-25
       reference: coordination/APPROVALS.md
+      scope: Doc writes in aegis-project only.
     repositories: [aegis-project]
     requirements: [R-003, R-017]
     acceptance:
       - Each day has at least four tasks with owner roles and acceptance tests.
       - Every task maps to a requirement.
       - The critical path and the cut list are explicit.
-    next_action: Awaiting G1 milestone-scope approval.
+    next_action: Owner batch approval allows AEGIS-052 and AEGIS-054 to proceed before this closes; reconcile afterwards.
 
   - id: AEGIS-120
     title: Invite the other two team members to the organisation
@@ -338,11 +359,16 @@ tasks:
   - id: AEGIS-052
     title: Implement the aegis-shipment domain service
     phase: G2
-    status: Proposed
+    status: In progress
     owner_role: builder
     major_task: true
     approval:
-      status: Not requested
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Local Rust code, SQL migrations and tests in aegis-shipment. No deployment,
+        no remote push, no cloud resource.
     repositories: [aegis-shipment]
     requirements: [R-008, R-009, R-010]
     adrs: [ADR-0004]
@@ -352,16 +378,21 @@ tasks:
       - Migrations are additive and backward compatible for one release.
       - Duplicate event delivery produces exactly one row.
       - Unit and integration tests pass with recorded output.
-    next_action: Needs G2 and a task approval packet.
+    next_action: In progress under the 2026-11-25 batch approval.
 
   - id: AEGIS-054
     title: Implement the aegis-api edge service
     phase: G2
-    status: Proposed
+    status: In progress
     owner_role: builder
     major_task: true
     approval:
-      status: Not requested
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Local Rust code and tests in aegis-api. No database client, no deployment,
+        no remote push.
     repositories: [aegis-api]
     requirements: [R-009]
     adrs: [ADR-0004]
@@ -370,7 +401,7 @@ tasks:
       - JWT validation enforces signature, iss, aud, exp and a pinned algorithm.
       - No domain rules duplicated from aegis-shipment.
       - Trace id returned and propagated.
-    next_action: Needs G2.
+    next_action: In progress under the 2026-11-25 batch approval.
 
   - id: AEGIS-056
     title: Supply-chain pipeline with SBOM, scanning, signing and admission verification
@@ -392,11 +423,16 @@ tasks:
   - id: AEGIS-058
     title: Three-namespace platform with quota, RBAC and default-deny policy
     phase: G2
-    status: Proposed
+    status: In progress
     owner_role: builder
     major_task: true
     approval:
-      status: Not requested
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Manifests and overlays in aegis-gitops only. No cluster creation, no
+        GitOps controller installation, no ingress/gateway (ADR-0006 unaccepted).
     repositories: [aegis-gitops]
     requirements: [R-011, R-012]
     adrs: [ADR-0008]
@@ -404,7 +440,7 @@ tasks:
       - A cross-namespace read is forbidden, with output recorded.
       - Quota exhaustion is demonstrated.
       - Default-deny is proven by a blocked connection.
-    next_action: Needs G2.
+    next_action: In progress under the 2026-11-25 batch approval; rendering requires no cluster.
 
   - id: AEGIS-060
     title: Real AWS lab provisioning under an approved ceiling

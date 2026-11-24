@@ -17,20 +17,49 @@ Status values: `Not requested` · `Awaiting approval` · `Approved` · `Rejected
 
 `AEGIS-100` is the one approval a reviewer should scrutinise most. It is derived from a direct user instruction, not from a phase gate. If the user intended only local work, the repositories are empty of implementation and can be deleted without loss. **Rollback:** `gh repo delete zenops-labs/<name> --yes` for each of the five. Evidence: `coordination/reports/AEGIS-100/repository-creation.md`.
 
+## G1/G2 batch approval — 2026-11-25 (owner instruction)
+
+The owner approved the whole remaining G1 and G2 batch in a single instruction rather than task by task. This is recorded as an **owner override of the D-008 per-task approval cadence**, made deliberately and not by implication. The override is recorded here because a batch approval that skips the backlog step would otherwise make `AEGIS-052` and `AEGIS-054` start without an approved definition, and the ADRs would be adopted without a separate review round.
+
+Owner instruction: "alright approved, all, go and implement, notify is something is crtical and need my approval, start working".
+
+| Task | Scope | Side effects | Cost | Status | Date | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| `AEGIS-110` | Adopt ADR-0002 (three layers) and ADR-0004 (application topology) as the architecture baseline | ADR status Proposed to Accepted with date and decider | $0 | **Approved** | 2026-11-25 | owner batch approval; ADRs adopted without a separate review round |
+| `AEGIS-020b` | Extend the emulator operation matrix and attempt a real `tofu apply` of the network module against the emulator | local container and local files only; **no AWS account, no cloud resource** | $0 | **Approved** | 2026-11-25 | owner batch approval |
+| `AEGIS-050` | Four-day milestone backlog with dependencies and acceptance tests | doc writes in `aegis-project` | $0 | **Approved** | 2026-11-25 | owner batch approval |
+| `AEGIS-052` | Implement the `aegis-shipment` domain service | local code in `aegis-shipment`; no deployment | $0 | **Approved** | 2026-11-25 | owner batch approval; starts before `AEGIS-050` completes |
+| `AEGIS-054` | Implement the `aegis-api` edge service | local code in `aegis-api`; no deployment | $0 | **Approved** | 2026-11-25 | owner batch approval; starts before `AEGIS-050` completes |
+| `AEGIS-058` | Three-namespace platform with quota, RBAC and default-deny policy | manifests in `aegis-gitops`; no cluster created | $0 | **Approved** | 2026-11-25 | owner batch approval |
+
+### Limits of this batch approval
+
+It does **not** approve, and does not imply:
+
+- creating an AWS account, credentials or any cloud resource (G3);
+- real cloud spend of any amount (G3);
+- pushing to or merging in any remote;
+- changing repository visibility, inviting collaborators, or publishing (G5);
+- installing the AWS CLI or any global tool. The AWS CLI is absent on this machine and the `aws agent-toolkit add-skill aws-emulator` route is **not** taken. The emulator is driven through the existing `Makefile` target and the documented Docker procedure, which needs no new global tool. If the owner wants the AWS CLI, that is a separate approval.
+- installing a GitOps controller in a cluster. ADR-0005 is still unaccepted; `aegis-gitops` writes manifests only.
+
+### Compensating action
+
+Because the ADRs are adopted without a separate review round, each accepted ADR records that fact in its own decision record, and `docs/DECISIONS.md` labels the affected entries accordingly. If the owner later asks for changes to ADR-0002 or ADR-0004, the follow-up is a new change request, not a silent edit.
+
 ## Awaiting approval
 
 | Task | Scope | Side effects | Cost | Status | Needs |
 | --- | --- | --- | --- | --- | --- |
-| `AEGIS-110` | Adopt ADR-0002 (three layers) and ADR-0004 (application topology) as the architecture baseline | written architecture decision; commits in `aegis-project` | $0 | **Awaiting approval** | explicit approval of the two ADRs |
 | `AEGIS-111` | Decide Q-01: stay on GitHub Free (no enforced review on private repos) or pay for GitHub Team | plan change would be billed per user | **paid** if upgraded | **Awaiting approval** | user decision; no upgrade will be attempted without it |
-| `AEGIS-020b` | Extend the emulator operation matrix (`CreateInternetGateway`, `CreateRouteTable`, `AssociateRouteTable`, `DescribeVpcs`, `sts`, `s3`, `iam`) and attempt `tofu apply` of the network module against it | local container and local files only | $0 | **Awaiting approval** | approval; it is the main input to the infrastructure design |
 | `AEGIS-030`…`AEGIS-036` | Research package: EKS versions, Pod Identity vs IRSA, Gateway API, Argo CD vs Flux, Kyverno vs Gatekeeper, chart versions, OpenTofu provider and module versions | read-only research and doc drafts | $0 | **Awaiting approval** | approval of the research package |
-| `AEGIS-050` | Build the four-day milestone backlog with dependencies and acceptance tests | doc writes | $0 | **Awaiting approval** | G1 milestone-scope approval |
 | `AEGIS-120` | Invite the other two team members to `zenops-labs` | org membership change | $0 | **Awaiting approval** | usernames and explicit approval (Q-05) |
+| `AEGIS-056` | Supply-chain pipeline with SBOM, scanning, signing and admission verification | CI workflow changes in three repositories; signing identity needed | $0 locally | **Awaiting approval** | `cosign` is not installed; needs a keyless signing decision and ADR-0007 |
+| `AEGIS-060`…`AEGIS-063` | k3d cluster, observability stack, load and failure experiments | local Docker containers only | $0 | **Awaiting approval** | ADR-0005 (controller) still unaccepted; cluster creation is a separate local action |
 
 ## Not requested
 
-Everything that needs G2 or later: application implementation, CI/GitOps bootstrap, security integration, cloud provisioning (G3), load and failure experiments against cloud (G4), publication (G5).
+Cloud provisioning (G3), load and failure experiments against cloud (G4), publication (G5), and the AWS CLI installation raised on 2026-11-25.
 
 ## Standing prohibitions
 

@@ -1,10 +1,12 @@
 # ADR-0004 — Application runtime topology and stack
 
-- **Status:** Proposed
-- **Date:** 2026-11-24
-- **Deciders:** architecture role, pending owner approval
+- **Status:** Accepted
+- **Date:** 2026-11-24 (proposed) · 2026-11-25 (accepted)
+- **Deciders:** owner, batch approval recorded in `coordination/APPROVALS.md`
 - **Requirements:** R-008, R-009, R-010
 - **Related:** `docs/architecture/DATA_AND_MESSAGING.md`
+
+> **Acceptance note.** Accepted under the owner's 2026-11-25 batch approval, which authorised the whole G1/G2 batch in one instruction. This ADR did **not** receive a separate review round. If a change is wanted, file it as a new change request rather than editing this document silently.
 
 ## Context
 

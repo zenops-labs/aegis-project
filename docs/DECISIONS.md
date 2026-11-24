@@ -38,17 +38,20 @@ Licence choice settled. Not publication approval. Project code is Apache-2.0 wit
 ### D-008 — Human approval per major task — **Confirmed**
 A gate approval does not approve every task inside it. Each major task carries its own approval record in `coordination/APPROVALS.md` and its own entry in `coordination/tasks.yaml`.
 
+**Deviation recorded 2026-11-25.** The owner approved the whole remaining G1/G2 batch in one instruction ("alright approved, all, go and implement"). Six tasks were therefore approved at once rather than one at a time. This is a deliberate owner override of the cadence in this decision, not a weakening of it. The scope limits of that batch are written in `coordination/APPROVALS.md` under "Limits of this batch approval", and they exclude cloud resources, spend, pushing, visibility changes, collaborator invites and global tool installation. D-008 itself is not amended; the override is recorded so a later reader does not conclude the cadence was abandoned.
+
 ---
 
 ## Part B — Provisional engineering decisions
 
 These are recommendations with reasons. None is a user requirement. Each becomes binding only through an approved ADR, and each names what would overturn it.
 
-### D-101 — Three-layer environment model — **Provisional**
+### D-101 — Three-layer environment model — **Confirmed via ADR-0002 (2026-11-25)**
 Layer 1 local Kubernetes, Layer 2 AWS Emulator, Layer 3 real AWS. The layers are not interchangeable; success in Layer 2 proves nothing about Layer 3.
+**Adopted:** ADR-0002 moved from Proposed to Accepted on 2026-11-25 under the owner's batch approval. That adoption did not include a separate review round; the limitation is recorded inside the ADR.
 **Overturned if:** the emulator gains faithful EKS/VPC/node capability (re-verify each release; it ships almost daily).
 
-### D-102 — Emulator is an API-acceptance layer, not a cluster — **Provisional, evidence-backed**
+### D-102 — Emulator is an API-acceptance layer, not a cluster — **Confirmed via ADR-0002 (2026-11-25), evidence-backed**
 Verified by direct call on 2026-11-24 (emulator `v1.0.603`): `CreateVpc`, `CreateSubnet`, `CreateSecurityGroup`, `EKS CreateCluster`, `EKS CreateNodegroup` and `RDS CreateDBInstance` all return 200. The emulated RDS endpoint serves a **real PostgreSQL wire protocol** server.
 Not established: that nodes run, that pods schedule, that the emulated cluster's Kubernetes API is complete, that IAM authorises, or that the RDS auth path works.
 Consequence: `aegis-infrastructure` splits into `modules/` (cloud, applied against the emulator for API acceptance, against AWS only at G3) and `local/` (the same network and cluster modules applied locally). Layer 2 may prove "our infrastructure code talks to the AWS API correctly". It may not prove a working cluster, a security control, or network behaviour. Real workloads stay in Layer 1; a native PostgreSQL container stays the application database.
@@ -77,6 +80,23 @@ Cilium, Hubble, service mesh, Falco/Tetragon, KEDA, Karpenter, Argo Rollouts, pr
 
 ### D-108 — Single cluster, three namespaces — **Confirmed for the lab (R-011)**, implementation **Provisional**
 `dev`, `staging`, `prod-sim` namespaces with per-namespace RBAC, quotas, default-deny network policy, separate DB roles, NATS subjects/credentials and cache namespaces. Documented as soft isolation. The enterprise comparison (accounts, clusters, SCPs) is written, not built.
+
+### D-109 — Repository tooling is Go; services are Rust; operators are CNCF — **Confirmed** (owner instruction, 2026-11-24)
+Owner instruction: "I prefer Go, Rust, or CNCF projects, latest, and most optimal."
+
+The split it implies:
+
+| Layer | Language | Why |
+| --- | --- | --- |
+| Application services | Rust | Chosen in ADR-0004 for the request path: no GC pause, memory safety, one static binary |
+| Repository and build tooling | Go | Compiles to one binary with no interpreter to drift, is the language most CNCF tooling is written in, and the toolchain is already on every participant machine |
+| Anything an operator runs | A CNCF project | Do not hand-write what a maintained project already does |
+
+Why the earlier Ruby validator was wrong, recorded because it was a real mistake: macOS ships Ruby 2.6.10, end-of-life since April 2021 and unpatched. A check that gates commits touching security controls must not run on an abandoned interpreter, and Ruby appeared nowhere else in the project. It also carried a live bug: `%w[Ready "In progress"]` yields `["Ready", "\"In progress\""]`, so the "major task cannot start unapproved" gate never fired for `In progress`.
+
+Consequence: `tools/validate` is a Go module with one vendored dependency (`go.yaml.in/yaml/v3`, Apache-2.0/MIT), so validation needs no network and cannot drift. Interpreters are not added to the toolchain for scripting.
+
+**Overturned by:** a measured build-time or ergonomics problem that justifies a different tooling language, recorded as a new decision.
 
 ---
 
