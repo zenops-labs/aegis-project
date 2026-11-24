@@ -1,7 +1,9 @@
 # Runbook — error budget burn
 
 **Status:** `Draft`. Never rehearsed. Do not present as tested.
-**Alert:** `ServiceErrorBudgetBurn` — 5xx rate above the design threshold for 5 minutes.
+**Severity:** SEV1
+**Alert:** `ServiceErrorBudgetBurn` — the 5m and 30m 5xx ratios both exceed 1.44% (14.4x the 99.9% target), sustained 2 minutes. `ServiceErrorBudgetBurnSlow` shares this runbook at 6x on the 30m window.
+**SLO:** SLO-1, 99.9% availability over 30 days.
 
 ## What the alert means
 
