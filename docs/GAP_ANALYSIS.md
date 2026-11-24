@@ -22,10 +22,13 @@ Measured against the five repositories at 2026-11-25. Each row names the evidenc
 | PSS `restricted`, quota, RBAC, default-deny | **Built** | `aegis-gitops`, `verify-overlays.rb` PASS |
 | OpenTofu network module | **Built**, 18 resources apply and destroy against the emulator | `aegis-infrastructure/modules/network` |
 | AWS API acceptance matrix | **Verified**, 31 of 34 operations 2xx | `docs/research/EMULATOR_COVERAGE.md` |
-| Cluster with Cilium CNI | **In progress** (AEGIS-070) | — |
-| CI and supply chain | **In progress** (AEGIS-072) | — |
-| Observability stack | **In progress** (AEGIS-074) | — |
-| Argo CD GitOps | **In progress** (AEGIS-076) | — |
+| Cluster with Cilium CNI | **Verified on a live cluster** | `AEGIS-061` report; `verify-cni.sh` 12 checks exit 0; Hubble verdicts in four states |
+| Network policy enforcement | **Verified both directions** | cross-namespace denied as `EGRESS DENIED`, then `INGRESS DENIED`, then `FORWARDED`, then denied again |
+| Pod Security `restricted` admission | **Verified by refusal** | an unscoped pod was rejected at admission with the four violated fields named |
+| Argo CD controller | **Installed and running**, five pods | `helm list` status `deployed`, chart `argo-cd-10.19.0` |
+| Prometheus + kube-state-metrics | **Running**, with a known allow-list gap | DNS and API-server egress missing from `aegis-platform` default-deny |
+| CI and supply chain | **Implemented, never executed** | no runner; signing `Deferred, not implemented` |
+| Canonical contract pinning | **Verified both directions** | exit 0 matching, exit 1 on one tampered file, both services |
 
 ## 2. What is missing, by area
 
@@ -116,6 +119,8 @@ Ranked by value per unit of effort, not by novelty.
 The platform layer is substantially built and genuinely tested at the application and schema level. The **cluster and delivery layer has never run**, which is why four workstreams are currently open. Until a cluster reconciles `aegis-gitops` from Git and a request produces one correlated trace across three signals, the word "GitOps" and the word "observability" are design claims, not evidence.
 
 The two hard blockers that no amount of engineering removes are: **no AWS account** (so EKS, RDS, real IAM and real cost are untestable) and **no `cosign`** (so signature enforcement is impossible). Both need an owner decision, not more code.
+
+There is now a working local cluster, which changes the picture materially: the platform layer is no longer a design claim. Cilium enforces policy and the enforcement is observable in flow data. What is still missing is the *delivery* half — Argo CD is installed but nothing has been synced from Git yet — and the *telemetry* half, where three of the five backends are not installed and the one that is cannot reach the API server.
 
 ## 5. Next action
 
