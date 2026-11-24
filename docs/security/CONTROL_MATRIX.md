@@ -1,8 +1,15 @@
 # Control matrix
 
-**Status:** `Proposed`. Every row is a target. **No control is implemented or tested yet.**
+**Status:** `Proposed` overall. Section 3 (supply chain) has moved: the CI-side
+controls are `Implemented` and some are `Tested` **locally only**. Every claim in
+that section points at its evidence. No workflow in this project has executed, so
+no row is `Tested` in the R-012 sense of "ran and was recorded from the pipeline".
 Status vocabulary: `Planned` · `Implemented` · `Tested` · `Deferred` · `Not applicable`.
 Never write "compliant". In this project that word is banned.
+
+Where a row says `Implemented, not tested`, the control exists in a committed file
+and has not been exercised by the thing that will eventually run it. That is a weaker
+claim than `Tested` and is written to look weaker.
 
 ## 1. Identity and access
 
@@ -28,18 +35,27 @@ Never write "compliant". In this project that word is banned.
 
 ## 3. Supply chain
 
+Detail and the reasoning behind each label: `docs/security/SUPPLY_CHAIN.md`.
+`Tested (local)` means a person ran the command by hand and the result was recorded;
+the workflow itself has never run, so it is not `Tested`.
+
 | ID | Control | Layer | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| SC-01 | Actions pinned by commit SHA | CI | Planned | workflow file + SHA list |
-| SC-02 | Least-privilege `permissions:` per workflow job | CI | Planned | workflow file |
-| SC-03 | No secrets available to fork PRs | CI | Planned | a deliberately failing fork-PR run |
-| SC-04 | SBOM produced per image | CI | Planned | SBOM file + tool version |
-| SC-05 | Image scan gate on HIGH/CRITICAL with expiring exceptions | CI | Planned | scan output, exception record |
-| SC-06 | Images signed; identity recorded | CI | Planned | `cosign verify` output |
-| SC-07 | Admission rejects unsigned/unapproved images | 1, 3 | Planned | denied `kubectl apply` output |
-| SC-08 | Images referenced by digest only | 1, 3 | Planned | `kubectl get deploy -o yaml` grep |
-| SC-09 | Base images pinned by digest | CI | Planned | Dockerfile |
-| SC-10 | Gitleaks on history before publication | repo | Planned | scan output |
+| SC-01 | Actions pinned by commit SHA | CI | `Implemented` | `.github/workflows/ci.yml` in both services; every `uses:` is a 40-char SHA, checked mechanically by a parser that fails on an unpinned one |
+| SC-02 | Least-privilege `permissions:` per workflow job | CI | `Implemented` | workflow default `permissions: {}`, an explicit block per job, all `contents: read`; parsed from the YAML, not read by eye |
+| SC-03 | No secrets available to fork PRs | CI | `Implemented`, not tested | no job uses `secrets.` and neither workflow uses `pull_request_target`. The real test is a fork-PR run, and there is no runner |
+| SC-04 | SBOM produced per build | CI | `Implemented`, `Tested (local)` | `trivy fs --format cyclonedx`, exit 0; CycloneDX 1.6 with 183 components (aegis-api) and 320 (aegis-shipment). Upload step unexercised |
+| SC-05 | Image scan gate on HIGH/CRITICAL with expiring exceptions | CI | `Implemented`, `Tested (local)` | `trivy fs --severity HIGH,CRITICAL --exit-code 1`; exit 0 clean here, exit 1 on a tree pinning a CRITICAL CVE. No exceptions exist. Image scanning is `Deferred` because no image exists |
+| SC-06 | Images signed; identity recorded | CI | **`Deferred`** | **Not implemented.** `cosign` is absent and installing it needs approval (`AEGIS-056` `Awaiting approval`). The `sign` job is disabled with a literal `if: false`. No signature exists and none is claimed |
+| SC-07 | Admission rejects unsigned/unapproved images | 1, 3 | **`Deferred`** | Depends on SC-06 and on a cluster. Neither exists. Nothing is signed, so there is no signature to verify |
+| SC-08 | Images referenced by digest only | 1, 3 | `Deferred` | Depends on an image existing; neither service has a Dockerfile |
+| SC-09 | Base images pinned by digest | CI | `Deferred` for services; service containers pinned | No Dockerfile, so no service base image. PostgreSQL and NATS in the shipment integration job are pinned by index digest, verified with `docker buildx imagetools inspect` |
+| SC-10 | Gitleaks on history before publication | repo | `Implemented`, `Tested (local)` | `gitleaks git . --redact --exit-code 1` over full history; exit 0 here, exit 1 with a planted private key and with AWS-format key material |
+
+A note on how these were tested, because it changed the result: piping a scanner into
+`tail` reports the pipe's exit status, so a failing scan looks green. Two gates in this
+section were briefly believed to be inert because of that mistake. Both were re-measured
+without a pipe and both do fail when they should.
 
 ## 4. Workload hardening
 

@@ -503,7 +503,8 @@ tasks:
       scope: >-
         GitHub Actions workflows for both Rust services, trivy and gitleaks
         scanning, SBOM generation via an installed tool, and reconciling both
-        services against aegis-project/contracts. No push, no PR, no cosign install.
+        services against aegis-project/contracts. No push, no PR, no cosign
+        install.
     repositories: [aegis-project, aegis-api, aegis-shipment]
     requirements: [R-012, R-015]
     decisions: [D-007]
@@ -511,8 +512,32 @@ tasks:
     acceptance:
       - Both services consume the canonical contracts and cannot silently drift.
       - Every workflow action is pinned to a commit SHA with minimal permissions.
-      - Enforcement is labelled implemented, audit-only or deferred, never compliant.
-    next_action: Implement; signing stays audit-only until cosign is approved.
+      - Enforcement is labelled implemented, tested, deferred or not-applicable,
+        never compliant.
+    evidence:
+      - >-
+        docs/security/SUPPLY_CHAIN.md - what is implemented, tested, deferred and
+        not applicable, with the failing direction of each gate recorded.
+      - >-
+        docs/security/CONTROL_MATRIX.md section 3 - SC-01..SC-10 relabelled from
+        Planned. SC-06/SC-07 are Deferred and stated as not implemented.
+      - >-
+        aegis-api commit 4065534 - contracts/PINNED_CONTRACT plus
+        scripts/verify-contract-pin.sh, verified exit 0 matching and exit 1 with
+        one line appended.
+      - >-
+        aegis-api commit 9f989b2 and aegis-shipment commit 7b8a99d - the two CI
+        workflows. Neither has executed; there is no runner.
+    blockers:
+      - No CI runner exists, so every workflow is Implemented and not Tested.
+      - >-
+        aegis-project is unpushed with contracts/, so the pinned commit is not
+        fetchable and the CI pin route cannot succeed yet.
+      - Signing needs an AEGIS-056 decision on cosign.
+    next_action: >-
+      Register a runner or push and let GitHub run the workflows, then record the
+      run URL against each SC row and fill tested_combination. Until then signing
+      stays Deferred, not audit-only.
 
   - id: AEGIS-063
     title: Observability stack with correlated traces, bounded retention and runbooks

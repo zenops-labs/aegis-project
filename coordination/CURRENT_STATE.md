@@ -1,11 +1,12 @@
 # Current state
 
-**As of:** 2026-11-24. **Phase:** G0 complete, G1 partially executed (repositories created).
+**As of:** 2026-11-25. **Phase:** G0 complete; G1 complete; G2 in progress (two
+services have code and CI workflows; none of it has run in CI).
 **Derived from:** `coordination/tasks.yaml`. If they disagree, the registry wins and this file is stale.
 
 ## One-paragraph summary
 
-The control documentation is written and reconciled against the user's eight confirmed decisions. The five private repositories exist under `zenops-labs`. The official AWS Emulator was built, run and called locally, which corrected a wrong conclusion about its capabilities and produced the most important architectural finding of the phase. No application code exists, no AWS account exists, no cloud resource has been created, and nothing is public.
+The control documentation is written and reconciled against the user's eight confirmed decisions. The five private repositories exist under `zenops-labs`. The official AWS Emulator was built, run and called locally, which corrected a wrong conclusion about its capabilities and produced the most important architectural finding of the phase. Both Rust services now exist with tests, and both consume the canonical contracts under a mechanically verified pin. Both have a CI workflow, but **no workflow has ever executed**: there is no runner, so the pipelines are written and unproven, and that is the single most important open fact. No image is signed, no AWS account exists, no cloud resource has been created, and nothing is public.
 
 ## Done
 
@@ -30,11 +31,26 @@ The control documentation is written and reconciled against the user's eight con
 | GitHub plan limitation verified by test, not inference (rulesets and branch protection both 403) | `docs/research/SOURCES.md` S-12b, `docs/security/CONTROL_MATRIX.md` PROC-01/02 |
 | Validation workflow green on both pushed commits | `gh run list --repo zenops-labs/aegis-project` |
 | `make validate` passes locally; Gitleaks found no leaks in the working tree | run output recorded in the commit message trail |
+| Both services consume the canonical contracts under a verified pin (AEGIS-062) | `contracts/PINNED_CONTRACT` + `scripts/verify-contract-pin.sh` in `aegis-api` and `aegis-shipment`; verified exit 0 matching and exit 1 with one line appended |
+| CI and supply-chain workflows written for both services (AEGIS-062) | `.github/workflows/ci.yml` in each; every action SHA-pinned, every job with its own `permissions:` |
+| Supply-chain labels recorded per R-012 (AEGIS-062) | `docs/security/SUPPLY_CHAIN.md`, `CONTROL_MATRIX.md` section 3 |
+| trivy dependency gate, gitleaks history scan, SBOM generation verified locally, in both directions | commands and exit statuses in `docs/security/SUPPLY_CHAIN.md` |
 
 ## Not done, deliberately
 
 - No application code: needs G2.
 - No CI/GitOps implementation: needs G2.
+- **No workflow in any repository has ever executed.** There is no runner, so every
+  CI file is `Implemented` and not `Tested`. Recorded as the lead finding of AEGIS-062.
+- **No image is signed and no image exists.** `cosign` is not installed, neither
+  service has a Dockerfile, and `AEGIS-056` is `Awaiting approval`. Signing is
+  `Deferred` and stated as not implemented, which is stronger than "audit-only".
+- **`aegis-project` is unpushed with `contracts/`.** The pinned commit
+  `8333673` is fetchable only from the local clone, so the CI route of the pin
+  script cannot succeed yet and `tested_combination` remains `null`.
+- **`tools/validate` does not validate `tasks.yaml` against `task-schema.json`.**
+  `checkTasks` decodes into a struct and ignores unknown keys, so an undocumented
+  task field is silently accepted. Follow-up, not fixed in AEGIS-062.
 - No AWS account, no provisioning, no spend: needs G3.
 - No load or failure experiment executed: needs G2/G4.
 - No visibility change: needs G5.

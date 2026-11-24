@@ -5,21 +5,46 @@
 
 ## Where the work stopped
 
-G0 is complete. The five private repositories exist and the control documentation is pushed. The phase stopped at the first gate that needs a human decision, which is deliberate.
+G0 and G1 are complete and G2 is in progress. The five private repositories exist
+and the control documentation is pushed. Two Rust services have code, tests and CI
+workflows.
+
+The work stopped at the boundary this phase cannot cross without a decision: **a CI
+runner does not exist**, so every workflow is written and unexecuted. That is a real
+blocker, not a formality, and `AEGIS-062` records it as such.
 
 ## Exact state
 
 | Item | Value |
 | --- | --- |
 | Control repository | `zenops-labs/aegis-project`, private, branch `main` |
-| Last commit | `8dd1015` and later — run `git log -1 --format='%H %s'` |
-| Repositories created | five, all private, all empty of application code |
-| CI | `validate` workflow green on both pushed commits |
+| Last commit | run `git log -1 --format='%H %s'`; local commits are ahead of `origin` |
+| Repositories created | five, all private |
+| `aegis-api` | Rust service, tests pass, CI workflow written, **never run** |
+| `aegis-shipment` | Rust workspace, tests pass, CI workflow written, **never run** |
+| Contract pin | both services pin `aegis-project` commit `8333673` in `contracts/PINNED_CONTRACT`; verified locally |
+| Contract pin, CI route | **cannot succeed yet**: `8333673` is unpushed, so it is not fetchable |
+| Images | none. No Dockerfile in either service, so no image to build or scan |
+| Signing | **not implemented.** `cosign` absent, `AEGIS-056` `Awaiting approval` |
+| CI | `validate` green on the pushed commits; the two service workflows have never run |
+| `tested_combination` | deliberately `null`; see the comment in `coordination/repositories.yaml` |
 | AWS | no account, no resources, no credentials, no spend |
 | Visibility | private everywhere |
 | Tools verified | see `coordination/repositories.yaml` → `toolchain` |
 | Docker | colima running, 4 CPU, 7.7 GiB, arm64 |
 | Emulator | smoke-tested; container removed after the test |
+
+## Three traps for the next agent
+
+1. **A workflow file is not evidence.** Every CI claim in this repository is
+   `Implemented`, not `Tested`, and `docs/security/SUPPLY_CHAIN.md` says so in its
+   first section. Do not upgrade a row to `Tested` without a run URL.
+2. **Do not pipe a scanner into `tail`.** The shell reports the last command's
+   status, so a failing `trivy` or `gitleaks` looks green. This cost time during
+   `AEGIS-062`; measure the exit status directly.
+3. **`tools/validate` does not validate `tasks.yaml` against `task-schema.json`.**
+   Unknown task fields are silently accepted. If you add a field, check by hand
+   that the validator's `task` struct knows it.
 
 ## What the next agent must not do without a new approval
 

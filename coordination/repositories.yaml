@@ -72,6 +72,27 @@ repositories:
 
 # Tested cross-repository combination. Update when a release is verified.
 # A release is this tuple, not a single commit.
+#
+# Still null after AEGIS-062, deliberately. ADR-0003 rule 5 says a release is the
+# tuple, and a tuple is a claim that these commits were tested together. Two things
+# are missing before that can be written here honestly:
+#
+#   1. All three commits are unpushed on 2026-11-25, so nobody else can fetch them
+#      and the label would name commits no other party can resolve.
+#   2. No workflow has ever executed, so "tested" would mean "tested by hand on one
+#      Mac", not "tested by the pipeline that will run on every change".
+#
+# For reference, the local heads this work was done against. They are NOT recorded
+# as a tested combination; they are here so the next agent can see where the work
+# stopped. Re-verify each one before relying on it.
+#
+#   aegis-project  8333673f518ce266792c31f3890edc64c6d37068  (contracts/ exists here)
+#   aegis-api      9f989b2b1a96a94875b7c9656a32ee89777993a2
+#   aegis-shipment 7b8a99d86b8c601484146f7b14bb023117990596
+#
+# aegis-api and aegis-shipment both pin aegis-project commit 8333673 in
+# contracts/PINNED_CONTRACT. That pin is the one cross-repository fact that is
+# mechanically checked; see docs/security/SUPPLY_CHAIN.md.
 tested_combination:
   recorded_at: null
   aegis-project: null
