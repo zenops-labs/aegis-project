@@ -463,6 +463,125 @@ tasks:
       - Residual scan clean after destroy.
     next_action: Blocked until the account and the estimate exist.
 
+  - id: AEGIS-061
+    title: Local k3d cluster with Cilium as CNI and Hubble flow visibility
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Create a local k3d cluster in the existing colima guest with flannel
+        disabled and Cilium installed via Helm at a pinned chart version. Local
+        Docker only; no cloud resource, no Ingress, no second reconciler.
+    repositories: [aegis-gitops, aegis-project]
+    requirements: [R-011, R-012, R-013]
+    decisions: [D-103, D-108]
+    adrs: [ADR-0009]
+    acceptance:
+      - Nodes Ready and Cilium is the only CNI; no flannel daemonset exists.
+      - A cross-namespace connection is refused AND the drop appears in Hubble.
+      - The same check passes after an allow rule is added, proving control can be removed.
+      - Measured memory footprint of cluster plus Cilium is recorded.
+    evidence:
+      - aegis-project/coordination/reports/AEGIS-061/cluster-and-cilium.md
+    next_action: Implement against ADR-0009.
+
+  - id: AEGIS-062
+    title: CI pipelines, supply-chain scanning and canonical contract pinning
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        GitHub Actions workflows for both Rust services, trivy and gitleaks
+        scanning, SBOM generation via an installed tool, and reconciling both
+        services against aegis-project/contracts. No push, no PR, no cosign install.
+    repositories: [aegis-project, aegis-api, aegis-shipment]
+    requirements: [R-012, R-015]
+    decisions: [D-007]
+    adrs: [ADR-0003, ADR-0007]
+    acceptance:
+      - Both services consume the canonical contracts and cannot silently drift.
+      - Every workflow action is pinned to a commit SHA with minimal permissions.
+      - Enforcement is labelled implemented, audit-only or deferred, never compliant.
+    next_action: Implement; signing stays audit-only until cosign is approved.
+
+  - id: AEGIS-063
+    title: Observability stack with correlated traces, bounded retention and runbooks
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Manifests for Prometheus, Loki, Tempo, Grafana, OTel Collector and
+        Alertmanager, dashboards as code, and a verification script. Local only.
+    repositories: [aegis-gitops, aegis-project]
+    requirements: [R-013, R-017]
+    decisions: [D-108]
+    adrs: [ADR-0010]
+    acceptance:
+      - One request yields one trace id findable in Tempo, Loki and the span tree across both services.
+      - Retention is numeric and bounded for all three backends.
+      - Every alert has a non-empty runbook_url resolving to a real file.
+      - The verification script fails when each asserted condition is broken.
+    next_action: Implement against ADR-0010.
+
+  - id: AEGIS-064
+    title: Argo CD GitOps with ApplicationSet promotion and EKS best-practices guidance
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Argo CD installed at a pinned chart version with a bounded footprint,
+        ApplicationSet over the three existing overlays, app-of-apps, drift and
+        rollback evidence, and an EKS best-practices guide. Local only.
+    repositories: [aegis-gitops, aegis-project]
+    requirements: [R-014, R-015]
+    decisions: [D-103]
+    adrs: [ADR-0005]
+    dependencies: [AEGIS-061]
+    acceptance:
+      - One root Application bootstraps the platform; no manual kubectl apply in the steady state.
+      - Drift is detected and rollback restores the prior digest, with a measured time.
+      - A failed sync surfaces as the argocd_app_info metric, not only in a UI.
+      - The EKS guide labels every unverified claim rather than implying experience.
+    next_action: Implement against ADR-0005.
+
+  - id: AEGIS-065
+    title: Load baseline and three failure experiments with measured output
+    phase: G2
+    status: Awaiting approval
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project, aegis-gitops]
+    requirements: [R-013]
+    dependencies: [AEGIS-061, AEGIS-063]
+    acceptance:
+      - A k6 baseline records p50, p95, p99 and error rate against real services.
+      - Three failure experiments are induced and explained, not merely observed.
+      - Each experiment names the alert that fired and the runbook that resolved it.
+    next_action: Needs a working cluster and observability stack first.
+
   - id: AEGIS-070
     title: Public release review of the named repositories
     phase: G5

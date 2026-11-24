@@ -54,8 +54,12 @@ Because the ADRs are adopted without a separate review round, each accepted ADR 
 | `AEGIS-111` | Decide Q-01: stay on GitHub Free (no enforced review on private repos) or pay for GitHub Team | plan change would be billed per user | **paid** if upgraded | **Awaiting approval** | user decision; no upgrade will be attempted without it |
 | `AEGIS-030`…`AEGIS-036` | Research package: EKS versions, Pod Identity vs IRSA, Gateway API, Argo CD vs Flux, Kyverno vs Gatekeeper, chart versions, OpenTofu provider and module versions | read-only research and doc drafts | $0 | **Awaiting approval** | approval of the research package |
 | `AEGIS-120` | Invite the other two team members to `zenops-labs` | org membership change | $0 | **Awaiting approval** | usernames and explicit approval (Q-05) |
-| `AEGIS-056` | Supply-chain pipeline with SBOM, scanning, signing and admission verification | CI workflow changes in three repositories; signing identity needed | $0 locally | **Awaiting approval** | `cosign` is not installed; needs a keyless signing decision and ADR-0007 |
-| `AEGIS-060`…`AEGIS-063` | k3d cluster, observability stack, load and failure experiments | local Docker containers only | $0 | **Awaiting approval** | ADR-0005 (controller) still unaccepted; cluster creation is a separate local action |
+| `AEGIS-061` | Local k3d cluster with Cilium CNI and Hubble | local Docker containers only; no cloud resource | $0 | **Approved** | 2026-11-25 | owner instruction: production-grade networking, Cilium and eBPF |
+| `AEGIS-062` | CI pipelines, trivy/gitleaks scanning, SBOM, canonical contract pinning | workflow files and local code; no push, no PR | $0 | **Approved** | 2026-11-25 | owner instruction: automated DevOps, industrial best practice |
+| `AEGIS-063` | Observability stack, dashboards as code, alerts and runbooks | manifests and local files | $0 | **Approved** | 2026-11-25 | owner instruction: monitoring and observability must be there |
+| `AEGIS-064` | Argo CD GitOps, ApplicationSet promotion, EKS best-practices guide | manifests and documentation; controller installed locally | $0 | **Approved** | 2026-11-25 | owner instruction: automated GitOps; ADR-0005 accepted |
+| `AEGIS-056` | Supply-chain pipeline with SBOM, scanning, signing and admission verification | CI workflow changes in three repositories; signing identity needed | $0 locally | **Awaiting approval** | `cosign` is not installed and installing global tools needs explicit approval; ADR-0007 accepted but rule 4 is audit-only |
+| `AEGIS-065` | Load baseline and failure experiments (k6) | local containers only | $0 | **Awaiting approval** | needs a working cluster first (AEGIS-061) |
 
 ## Not requested
 
