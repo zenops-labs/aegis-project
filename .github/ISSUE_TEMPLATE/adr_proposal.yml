@@ -1,0 +1,59 @@
+name: Architecture decision
+description: Propose a material technical decision for an ADR.
+title: "[ADR] <decision in one line>"
+labels: ["adr"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An ADR records a decision that was actually made. Use this issue to argue
+        for it; the ADR in `docs/adr/` is written once it is accepted.
+        A decision about a settled item (`D-001`–`D-008`) must arrive here as a
+        change request, not as a silent reversal.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: The forces that make a decision necessary. Facts and constraints.
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Proposed decision
+      description: One paragraph a reader could act on alone.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: At least one real alternative, and why it loses.
+    validations:
+      required: true
+  - type: textarea
+    id: consequences
+    attributes:
+      label: Consequences
+      description: What gets easier, what gets harder, what is accepted as a cost.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Official documentation, versions, measurements. Links with access dates.
+    validations:
+      required: true
+  - type: textarea
+    id: revisit
+    attributes:
+      label: Revisit trigger
+      description: The specific event that should reopen this decision.
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement
+      placeholder: R-012

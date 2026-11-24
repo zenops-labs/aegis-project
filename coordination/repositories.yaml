@@ -1,0 +1,122 @@
+repositories:
+  - name: aegis-project
+    owner: zenops-labs
+    visibility: private
+    role: control
+    description: Project Aegis canonical control repository - requirements, architecture, ADRs, research, coordination and curriculum.
+    owns:
+      - requirements and decision log
+      - architecture and ADRs
+      - research and source log
+      - task registry, approvals and agent protocol
+      - system contracts (openapi, proto, events)
+      - curriculum, labs, runbooks
+      - evidence index
+    does_not_own:
+      - application source
+      - cloud infrastructure
+      - Kubernetes desired state
+
+  - name: aegis-api
+    owner: zenops-labs
+    visibility: private
+    role: application
+    description: Rust REST edge service for Project Aegis - JWT validation, gRPC client, API contract tests and service CI.
+    owns:
+      - external REST contract implementation
+      - authentication enforcement
+      - image build and service CI
+    does_not_own:
+      - domain rules
+      - database schema
+
+  - name: aegis-shipment
+    owner: zenops-labs
+    visibility: private
+    role: application
+    description: Rust shipment domain service for Project Aegis - gRPC, SQL migrations, event publication and consumption.
+    owns:
+      - domain model and state transitions
+      - database migrations
+      - event production and consumption
+      - optional worker binary
+    does_not_own:
+      - external API shape
+
+  - name: aegis-infrastructure
+    owner: zenops-labs
+    visibility: private
+    role: infrastructure
+    description: OpenTofu modules and roots for Project Aegis - network, EKS, RDS, ECR, IAM, bootstrap, cost and teardown.
+    owns:
+      - cloud resource lifecycle
+      - remote state and bootstrap
+      - emulator-backed API acceptance for modules
+      - cost and teardown scripts
+    does_not_own:
+      - Kubernetes desired state
+      - application image builds
+
+  - name: aegis-gitops
+    owner: zenops-labs
+    visibility: private
+    role: delivery
+    description: Kubernetes desired state for Project Aegis - manifests, overlays, platform add-ons, policies and promotion.
+    owns:
+      - all Kubernetes objects after bootstrap
+      - environment overlays and image digests
+      - policy, monitoring and platform add-ons
+    does_not_own:
+      - cloud resources
+      - image builds
+
+# Tested cross-repository combination. Update when a release is verified.
+# A release is this tuple, not a single commit.
+tested_combination:
+  recorded_at: null
+  aegis-project: null
+  aegis-api: null
+  aegis-shipment: null
+  aegis-infrastructure: null
+  aegis-gitops: null
+
+# Contracts and where the authoritative copy lives.
+contracts:
+  - name: openapi
+    path: aegis-project/contracts/openapi
+    producers: [aegis-api]
+    consumers: [aegis-api tests, documentation]
+    compatibility: additive within a major version
+  - name: protobuf
+    path: aegis-project/contracts/proto
+    producers: [aegis-shipment]
+    consumers: [aegis-api]
+    compatibility: package-versioned, additive only
+  - name: events
+    path: aegis-project/contracts/events
+    producers: [aegis-shipment]
+    consumers: [aegis-shipment worker, audit]
+    compatibility: subject suffix major version, additive only
+
+# Pinned tool versions verified on this machine. Extend only with evidence.
+toolchain:
+  verified_on: 2026-11-24
+  platform: macOS 27.0.1 arm64 (Apple M4, 16 GB)
+  versions:
+    git: 2.50.1 (Apple Git-155)
+    gh: 2.96.0
+    docker_cli: 29.7.2
+    docker_server: 29.5.2 (colima, 4 CPU, 7.7 GiB)
+    kubectl: v1.36.3
+    k3d: v5.9.0
+    kind: 0.33.0
+    helm: v4.2.3
+    tofu: v1.12.5
+    rustc: 1.97.1
+    cargo: 1.97.1
+    bun: 1.4.2
+    node: v22.23.1
+    python3: 3.14.3
+    k6: v1.5.0
+    trivy: 0.70.0
+  missing: [aws, cosign, argocd, flux, terraform]

@@ -1,0 +1,39 @@
+name: validate
+
+# Documentation-only validation. No secrets, no cloud credentials, no third-party
+# actions beyond the first-party checkout. Runs on push and pull request.
+#
+# Supply-chain note: pin actions to a commit SHA before this workflow is relied
+# on for anything beyond a syntax check. Recorded as a TODO in
+# docs/architecture/DELIVERY_AND_SECURITY.md.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show environment
+        run: |
+          ruby --version
+          python3 --version
+      - name: Validate registry, JSON and links
+        run: ruby scripts/validate.rb
+      - name: Scan for committed secrets
+        run: |
+          # Gitleaks via the project's own pinned version is preferred. Until it
+          # is vendored, fail on obvious high-risk filenames rather than pretend
+          # a scan happened.
+          if git ls-files | grep -E '(\.tfstate|\.tfplan|(^|/)\.env$|credentials$|\.pem$)'; then
+            echo "::error::forbidden file tracked in git"
+            exit 1
+          fi
+          echo "no forbidden files tracked"

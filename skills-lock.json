@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "cloud-architect": {
+      "source": "jeffallan/claude-skills",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/cloud-architect/SKILL.md",
+      "computedHash": "f392c46e9e50aa13c300e56f70c95be2b9deed1bbc5a08b265b9de572ca4927b"
+    },
+    "devops-engineer": {
+      "source": "jeffallan/claude-skills",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/devops-engineer/SKILL.md",
+      "computedHash": "e5688e01331cfddf68439c0278201f8238fe3bf4f0ab1608d0621e3f1347f071"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "sourceType": "github",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "computedHash": "b146008599c31057cef1c145774cea5d5afb30e8f43fa802e47a4b461419aaaf"
+    }
+  }
+}

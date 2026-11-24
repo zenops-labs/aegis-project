@@ -1,0 +1,79 @@
+name: Task
+description: A unit of engineering work with acceptance criteria.
+title: "[TASK] <area>: <outcome>"
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for work that changes code, infrastructure or documentation.
+        Keep acceptance criteria binary and observable — "looks good" is not a test.
+        See `coordination/AGENT_PROTOCOL.md`.
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID
+      description: The AEGIS-NNN id from coordination/tasks.yaml, or "new".
+      placeholder: AEGIS-052
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Phase
+      options: ["G0 research", "G1 architecture", "G2 implementation", "G3 cloud", "G4 evaluation", "G5 release"]
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement
+      description: Which R-NNN does this serve? A task with no requirement is scope creep.
+      placeholder: R-012
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: One sentence. What exists at the end that does not exist now?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Binary and observable. One per line.
+      placeholder: |
+        - [ ] Unsigned image is rejected by admission, denial text recorded
+        - [ ] Actions pinned by commit SHA
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and blockers
+      description: Tasks that must be Done first, and anything currently blocking.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence to capture
+      description: What goes into coordination/reports/<task-id>/ and how it is produced.
+  - type: dropdown
+    id: approval
+    attributes:
+      label: Approval status
+      options: ["Not requested", "Awaiting approval", "Approved"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: guardrails
+    attributes:
+      label: Guardrails acknowledged
+      options:
+        - label: No credentials, state files or account identifiers will be committed
+          required: true
+        - label: No cloud resources will be created without an approved task
+          required: true
+        - label: The builder will not be the sole evaluator
+          required: true

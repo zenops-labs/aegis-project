@@ -1,0 +1,57 @@
+# Current state
+
+**As of:** 2026-11-24. **Phase:** G0 complete, G1 partially executed (repositories created).
+**Derived from:** `coordination/tasks.yaml`. If they disagree, the registry wins and this file is stale.
+
+## One-paragraph summary
+
+The control documentation is written and reconciled against the user's eight confirmed decisions. The five private repositories exist under `zenops-labs`. The official AWS Emulator was built, run and called locally, which corrected a wrong conclusion about its capabilities and produced the most important architectural finding of the phase. No application code exists, no AWS account exists, no cloud resource has been created, and nothing is public.
+
+## Done
+
+| Item | Evidence |
+| --- | --- |
+| Workspace audit, toolchain and hardware verification | `docs/research/COMPATIBILITY.md` §1, `docs/PROJECT_BRIEF.md` §6 |
+| GitHub identity and organisation verified (`zenops-labs`, Free plan, admin) | `gh api orgs/zenops-labs`, recorded in `docs/PROJECT_BRIEF.md` §6 |
+| Requirements R-001–R-020 recorded | `docs/REQUIREMENTS.md` |
+| D-001–D-008 recorded as confirmed, not reopened | `docs/DECISIONS.md` |
+| Open questions reconciled; only Q-01, Q-02, Q-05 block work | `docs/OPEN_QUESTIONS.md` |
+| Architecture HLD plus five LLD drafts | `docs/ARCHITECTURE.md`, `docs/architecture/` |
+| Eight ADRs (one accepted, seven proposed) | `docs/adr/` |
+| Threat model and control matrix | `docs/security/` |
+| SLO specification and experiment plan | `docs/sre/` |
+| Cost model structure and teardown plan | `docs/finops/` |
+| Curriculum and lab template | `docs/learning/` |
+| AWS Emulator smoke test (built, ran, 10 operations called) | `coordination/reports/AEGIS-020/aws-emulator-smoke-test.md` |
+| Emulator coverage matrix with observed results | `docs/research/EMULATOR_COVERAGE.md` |
+| Skill audit, including the lockfile hash mismatch finding | `docs/research/SKILL_AUDIT.md` |
+| Agent protocol, approvals register, task registry, schema | `coordination/` |
+| Five private repositories created with initial scaffolds | `coordination/repositories.yaml`, `gh repo view` |
+
+## Not done, deliberately
+
+- No application code: needs G2.
+- No CI/GitOps implementation: needs G2.
+- No AWS account, no provisioning, no spend: needs G3.
+- No load or failure experiment executed: needs G2/G4.
+- No visibility change: needs G5.
+- No collaborator invited: needs approval and usernames.
+- Windows preflight not run: nobody has executed the script on those machines.
+
+## Key findings a next agent must not lose
+
+1. **The emulator is more capable than its issue tracker suggests.** `CreateVpc`, `CreateSubnet`, `CreateSecurityGroup`, EKS `CreateCluster`, `CreateNodegroup` and RDS `CreateDBInstance` all return 200 today; the emulated RDS endpoint is a real PostgreSQL wire server. An earlier document in this repository claimed otherwise and was corrected. **Test before designing.**
+2. **It still does not run a node, schedule a pod, authorise IAM or route a packet.** Accepted API calls are not a working cluster.
+3. **GitHub Free cannot enforce review on private repositories.** This is recorded as an unenforced control, not hidden, and is Q-01.
+4. **`skills-lock.json` does not verify** against the installed skill files. Provenance is unresolved (AEGIS-021).
+5. **Docker is colima**, verified working; a port-53 forwarding warning was observed and not investigated.
+
+## Next concrete action
+
+Ask the owner to decide three things, then run the next approved research package:
+
+1. Q-01 — GitHub plan: stay Free with advisory controls, or pay for Team.
+2. AEGIS-110 — accept or amend ADR-0002 and ADR-0004.
+3. AEGIS-020b — approve extending the emulator matrix and attempting a real `tofu apply` against it.
+
+See `coordination/HANDOFF.md` for the exact prompts and the next approval packet.

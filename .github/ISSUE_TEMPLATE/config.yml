@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/zenops-labs/aegis-project/blob/main/SECURITY.md
+    about: Do not open a public issue for a leaked credential or an exploitable flaw.
+  - name: How to contribute
+    url: https://github.com/zenops-labs/aegis-project/blob/main/CONTRIBUTING.md
+    about: Read the branch, commit and review conventions first.
+  - name: Agent protocol
+    url: https://github.com/zenops-labs/aegis-project/blob/main/coordination/AGENT_PROTOCOL.md
+    about: Roles, approval model and the bounded engineering loop.

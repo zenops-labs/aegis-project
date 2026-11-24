@@ -1,0 +1,457 @@
+version: 2
+updated: 2026-11-24
+
+# Canonical machine-readable task state. CURRENT_STATE.md and HANDOFF.md are
+# derived from this file. Status changes belong to the lead orchestrator only.
+# Schema: coordination/task-schema.json
+
+tasks:
+  # ---------------------------------------------------------------- G0 done
+  - id: AEGIS-001
+    title: G0 workspace audit and environment verification
+    phase: G0
+    status: Done
+    owner_role: lead
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-11-24
+      reference: coordination/APPROVALS.md
+      scope: Read-only audit of the workspace, toolchain, hardware and GitHub state.
+    repositories: [aegis-project]
+    requirements: [R-007, R-015]
+    acceptance:
+      - Every planning file in the workspace was read.
+      - git status, branch, remotes and history were recorded.
+      - gh identity, organisation, plan and repository list were verified.
+      - Toolchain versions were captured from the machine, not assumed.
+    evidence:
+      - docs/PROJECT_BRIEF.md section 6
+      - docs/research/COMPATIBILITY.md section 1
+    next_action: Superseded by later G0 work.
+
+  - id: AEGIS-002
+    title: Reconcile and write the control documentation set
+    phase: G0
+    status: Done
+    owner_role: lead
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-11-24
+      reference: coordination/APPROVALS.md
+      scope: Local documentation writes only.
+    repositories: [aegis-project]
+    requirements: [R-017, R-019, R-020]
+    acceptance:
+      - Requirements R-001..R-020 recorded with evidence.
+      - D-001..D-008 recorded as Confirmed and not reopened.
+      - Architecture, security, SRE, FinOps, learning and research documents exist with real content.
+      - Every unexecuted instruction is labelled Draft or Not run.
+    evidence:
+      - docs/
+      - coordination/
+    next_action: Review by the owner; corrections welcome.
+
+  - id: AEGIS-003
+    title: Initialize local Git history
+    phase: G0
+    status: Done
+    owner_role: lead
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-11-24
+      reference: coordination/APPROVALS.md
+      scope: Local commits only.
+    repositories: [aegis-project]
+    acceptance:
+      - Existing planning files are preserved, not replaced or deleted.
+      - The first commit contains the reconciled documentation.
+      - No secret, credential or state file is committed.
+    evidence:
+      - git log on main in aegis-project
+    next_action: none.
+
+  - id: AEGIS-020
+    title: "Research: install, run and smoke-test the official AWS Emulator"
+    phase: G0
+    status: Done
+    owner_role: research
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-24
+      reference: coordination/APPROVALS.md
+      scope: Local container only; no AWS account, no cloud resource.
+    repositories: [aegis-project]
+    requirements: [R-006]
+    decisions: [D-005, D-102]
+    acceptance:
+      - The emulator runs on arm64 via Docker.
+      - Health endpoint responds.
+      - At least five AWS operations are called and their results recorded.
+    evidence:
+      - coordination/reports/AEGIS-020/aws-emulator-smoke-test.md
+      - docs/research/EMULATOR_COVERAGE.md
+    notes: >
+      Corrected an earlier wrong conclusion that CreateSubnet was unimplemented.
+      Direct testing overturned a stale issue-tracker entry.
+    next_action: AEGIS-020b extends the operation matrix.
+
+  - id: AEGIS-100
+    title: Create the five private repositories under zenops-labs and push initial scaffolds
+    phase: G1
+    status: Done
+    owner_role: lead
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-24
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Create exactly five private repositories with the approved names, push the
+        initial documentation scaffold, set description and topics. No visibility
+        change, no collaborator invitation, no billing change.
+    repositories: [aegis-project, aegis-api, aegis-shipment, aegis-infrastructure, aegis-gitops]
+    requirements: [R-015, R-016]
+    decisions: [D-001, D-002, D-003, D-007]
+    adrs: [ADR-0001]
+    acceptance:
+      - Five repositories exist, private, under the organisation.
+      - Each has README, AGENTS.md, LICENSE, NOTICE, .gitignore.
+      - aegis-project has the full control documentation set.
+      - gh repo view confirms private visibility for each.
+    evidence:
+      - coordination/repositories.yaml
+      - coordination/reports/AEGIS-100/repository-creation.md
+    next_action: Verify ruleset availability on the Free plan and record the result.
+
+  # ------------------------------------------------------- awaiting approval
+  - id: AEGIS-110
+    title: Adopt ADR-0002 and ADR-0004 as the architecture baseline
+    phase: G1
+    status: Awaiting approval
+    owner_role: architect
+    major_task: true
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-004, R-006, R-008, R-009]
+    decisions: [D-101, D-102]
+    adrs: [ADR-0002, ADR-0004]
+    acceptance:
+      - The owner approves both ADRs or requests changes.
+      - ADR status changes from Proposed to Accepted.
+    next_action: Ask the owner to approve or amend.
+
+  - id: AEGIS-111
+    title: "Decide Q-01: GitHub Free with advisory controls, or a paid plan with enforced review"
+    phase: G1
+    status: Awaiting approval
+    owner_role: lead
+    major_task: true
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-012, R-019]
+    decisions: [D-003]
+    acceptance:
+      - A decision is recorded in docs/OPEN_QUESTIONS.md and docs/DECISIONS.md.
+      - If Free: the compensating practices are written and labelled unenforced.
+      - If paid: the upgrade is an explicit, approved action.
+    next_action: Ask the owner for a decision.
+
+  - id: AEGIS-020b
+    title: "Research: extend emulator matrix and attempt a local tofu apply"
+    phase: G1
+    status: Awaiting approval
+    owner_role: research
+    major_task: true
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project, aegis-infrastructure]
+    requirements: [R-006]
+    decisions: [D-102]
+    dependencies: [AEGIS-020]
+    acceptance:
+      - Network operations (internet gateway, route table, association, describe) are called and recorded.
+      - A real OpenTofu network module is applied against the emulator; every provider error is recorded.
+      - The coverage matrix is updated with observed results only.
+    next_action: Awaiting approval.
+
+  - id: AEGIS-030
+    title: "Research: EKS supported versions, add-on versions and support windows"
+    phase: G1
+    status: Awaiting approval
+    owner_role: research
+    major_task: false
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-004, R-006]
+    acceptance:
+      - The skew table in docs/research/COMPATIBILITY.md has no empty EKS cells.
+      - Each value cites the official page and access date.
+    next_action: Awaiting approval of the research package.
+
+  - id: AEGIS-031
+    title: "Research: Pod Identity vs IRSA, VPC CNI policy support, EKS endpoint access"
+    phase: G1
+    status: Awaiting approval
+    owner_role: research
+    major_task: false
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-012]
+    acceptance:
+      - A recommendation with cited trade-offs exists for each of the three.
+      - Each recommendation states what would overturn it.
+    next_action: Awaiting approval.
+
+  - id: AEGIS-032
+    title: "Research: ingress and exposure options, cost and TLS without a domain"
+    phase: G1
+    status: Awaiting approval
+    owner_role: research
+    major_task: false
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-018]
+    adrs: [ADR-0006]
+    acceptance:
+      - ADR-0006 has enough evidence to move from Proposed to Accepted.
+    next_action: Awaiting approval.
+
+  - id: AEGIS-033
+    title: "Research: GitOps controller, policy engine, signing and scanning tools"
+    phase: G1
+    status: Awaiting approval
+    owner_role: research
+    major_task: false
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-012, R-014]
+    adrs: [ADR-0005, ADR-0007]
+    acceptance:
+      - Measured memory for Argo CD and Flux in the same cluster profile.
+      - Current versions, licences and chart compatibility for each candidate.
+    next_action: Awaiting approval.
+
+  - id: AEGIS-034
+    title: "Research: local stack charts (NATS, Valkey, PostgreSQL) and k3d/kind on all three machines"
+    phase: G1
+    status: Awaiting approval
+    owner_role: research
+    major_task: false
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-007]
+    acceptance:
+      - Chart versions pinned with source and date.
+      - ARM64 image availability verified for each pinned image.
+    next_action: Awaiting approval.
+
+  - id: AEGIS-035
+    title: "Research: OpenTofu AWS provider version and module structure"
+    phase: G1
+    status: Awaiting approval
+    owner_role: research
+    major_task: false
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project, aegis-infrastructure]
+    requirements: [R-006]
+    acceptance:
+      - Provider version pinned with the source and date.
+      - Module layout matches docs/architecture/CLOUD_EKS.md section 7.
+    next_action: Awaiting approval.
+
+  - id: AEGIS-036
+    title: "Research: verified AWS price list for the lab region"
+    phase: G3
+    status: Awaiting approval
+    owner_role: release-finops
+    major_task: true
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-005]
+    decisions: [D-006]
+    acceptance:
+      - Every TBD in docs/finops/COST_MODEL.md is replaced with a cited price.
+      - The pessimistic and leaked-resource scenarios are computed.
+    next_action: Needs a region and an account before it can be accurate.
+
+  - id: AEGIS-050
+    title: Build the four-day milestone backlog with dependencies and acceptance tests
+    phase: G1
+    status: Awaiting approval
+    owner_role: planner
+    major_task: true
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: [aegis-project]
+    requirements: [R-003, R-017]
+    acceptance:
+      - Each day has at least four tasks with owner roles and acceptance tests.
+      - Every task maps to a requirement.
+      - The critical path and the cut list are explicit.
+    next_action: Awaiting G1 milestone-scope approval.
+
+  - id: AEGIS-120
+    title: Invite the other two team members to the organisation
+    phase: G1
+    status: Awaiting approval
+    owner_role: lead
+    major_task: true
+    approval:
+      status: Awaiting approval
+      reference: coordination/APPROVALS.md
+    repositories: []
+    requirements: [R-002, R-019]
+    decisions: [D-002]
+    acceptance:
+      - Two usernames are provided by the owner.
+      - Both accept an invitation with the least-privilege role.
+    next_action: Ask the owner for usernames (Q-05).
+
+  # --------------------------------------------------- G2 not yet requested
+  - id: AEGIS-052
+    title: Implement the aegis-shipment domain service
+    phase: G2
+    status: Proposed
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Not requested
+    repositories: [aegis-shipment]
+    requirements: [R-008, R-009, R-010]
+    adrs: [ADR-0004]
+    dependencies: [AEGIS-050, AEGIS-110]
+    acceptance:
+      - gRPC methods implemented with deadlines and trace propagation.
+      - Migrations are additive and backward compatible for one release.
+      - Duplicate event delivery produces exactly one row.
+      - Unit and integration tests pass with recorded output.
+    next_action: Needs G2 and a task approval packet.
+
+  - id: AEGIS-054
+    title: Implement the aegis-api edge service
+    phase: G2
+    status: Proposed
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Not requested
+    repositories: [aegis-api]
+    requirements: [R-009]
+    adrs: [ADR-0004]
+    dependencies: [AEGIS-050, AEGIS-110]
+    acceptance:
+      - JWT validation enforces signature, iss, aud, exp and a pinned algorithm.
+      - No domain rules duplicated from aegis-shipment.
+      - Trace id returned and propagated.
+    next_action: Needs G2.
+
+  - id: AEGIS-056
+    title: Supply-chain pipeline with SBOM, scanning, signing and admission verification
+    phase: G2
+    status: Proposed
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Not requested
+    repositories: [aegis-api, aegis-shipment, aegis-gitops]
+    requirements: [R-012]
+    adrs: [ADR-0007]
+    acceptance:
+      - An unsigned image is rejected by admission, with the denial recorded.
+      - Actions are pinned by SHA; job permissions are minimal.
+      - Fork PRs receive no secrets.
+    next_action: Needs G2.
+
+  - id: AEGIS-058
+    title: Three-namespace platform with quota, RBAC and default-deny policy
+    phase: G2
+    status: Proposed
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Not requested
+    repositories: [aegis-gitops]
+    requirements: [R-011, R-012]
+    adrs: [ADR-0008]
+    acceptance:
+      - A cross-namespace read is forbidden, with output recorded.
+      - Quota exhaustion is demonstrated.
+      - Default-deny is proven by a blocked connection.
+    next_action: Needs G2.
+
+  - id: AEGIS-060
+    title: Real AWS lab provisioning under an approved ceiling
+    phase: G3
+    status: Blocked
+    owner_role: release-finops
+    major_task: true
+    approval:
+      status: Not requested
+    blockers:
+      - No AWS account exists.
+      - No verified cost estimate (AEGIS-036).
+      - No approved spend ceiling (Q-04).
+      - No approved teardown task.
+    repositories: [aegis-infrastructure]
+    requirements: [R-004, R-005, R-006]
+    acceptance:
+      - Estimate and ceiling approved before apply.
+      - Teardown task approved before apply.
+      - Residual scan clean after destroy.
+    next_action: Blocked until the account and the estimate exist.
+
+  - id: AEGIS-070
+    title: Public release review of the named repositories
+    phase: G5
+    status: Deferred
+    owner_role: release-finops
+    major_task: true
+    approval:
+      status: Not requested
+    repositories: [aegis-project, aegis-api, aegis-shipment, aegis-infrastructure, aegis-gitops]
+    requirements: [R-016]
+    decisions: [D-003, D-007]
+    acceptance:
+      - Full-history secret scan clean.
+      - Third-party attribution reviewed.
+      - Every README claim evidenced.
+    next_action: Deferred to G5.
+
+  - id: AEGIS-021
+    title: Reconcile skills-lock.json with the installed skill files
+    phase: G1
+    status: Proposed
+    owner_role: research
+    major_task: false
+    approval:
+      status: Not requested
+    repositories: [aegis-project]
+    requirements: [R-019]
+    acceptance:
+      - The lockfile hashes match the installed files, or the skills are reinstalled from pinned revisions.
+      - docs/research/SKILL_AUDIT.md records the outcome.
+    next_action: Needs approval; the current hashes do not verify.

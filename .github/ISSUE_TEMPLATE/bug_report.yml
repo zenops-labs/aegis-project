@@ -1,0 +1,60 @@
+name: Defect
+description: Something does not behave as documented.
+title: "[BUG] <what broke>"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A defect report needs a reproduction, not a description of frustration.
+        Do not include credentials, account IDs or raw logs containing them.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Exact output, including the error text. Redact secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Commands, in order, from a known starting state.
+      placeholder: |
+        1. make up
+        2. kubectl apply -f ...
+        3. observe ...
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version
+      placeholder: 3f2a1c9
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, architecture, tool versions relevant to the failure.
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: What can no longer be done? Is evidence or data lost?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues
+          required: true
+        - label: This is not a security report (those go through SECURITY.md)
+          required: true

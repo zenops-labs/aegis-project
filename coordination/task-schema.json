@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/zenops-labs/aegis-project/coordination/task-schema.json",
+  "title": "Project Aegis task registry",
+  "description": "Schema for coordination/tasks.yaml. One entry per unit of work. Status transitions are owned by the lead orchestrator.",
+  "type": "object",
+  "required": ["version", "tasks"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "updated": {
+      "type": "string",
+      "format": "date"
+    },
+    "tasks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/task" }
+    }
+  },
+  "$defs": {
+    "status": {
+      "enum": [
+        "Proposed",
+        "Awaiting approval",
+        "Ready",
+        "In progress",
+        "In review",
+        "Fix required",
+        "Blocked",
+        "Verified",
+        "Done",
+        "Deferred"
+      ]
+    },
+    "phase": {
+      "enum": ["G0", "G1", "G2", "G3", "G4", "G5"]
+    },
+    "role": {
+      "enum": [
+        "lead",
+        "research",
+        "architect",
+        "planner",
+        "builder",
+        "issue-finder",
+        "fix",
+        "evaluator",
+        "documentation",
+        "release-finops"
+      ]
+    },
+    "approval": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "Not requested",
+            "Awaiting approval",
+            "Approved",
+            "Rejected",
+            "Revoked",
+            "Superseded"
+          ]
+        },
+        "date": { "type": "string", "format": "date" },
+        "reference": {
+          "type": "string",
+          "description": "Where the decision is recorded, e.g. coordination/APPROVALS.md row."
+        },
+        "scope": {
+          "type": "string",
+          "description": "Exactly what was approved. Empty when not approved."
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "phase",
+        "status",
+        "owner_role",
+        "major_task",
+        "approval",
+        "acceptance",
+        "next_action"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^AEGIS-[0-9]{3}[a-z]?$"
+        },
+        "title": { "type": "string", "minLength": 5 },
+        "phase": { "$ref": "#/$defs/phase" },
+        "status": { "$ref": "#/$defs/status" },
+        "owner_role": { "$ref": "#/$defs/role" },
+        "major_task": {
+          "type": "boolean",
+          "description": "True when a human approval is required before work starts (D-008)."
+        },
+        "parent_task": { "type": "string", "pattern": "^AEGIS-[0-9]{3}[a-z]?$" },
+        "approval": { "$ref": "#/$defs/approval" },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "aegis-project",
+              "aegis-api",
+              "aegis-shipment",
+              "aegis-infrastructure",
+              "aegis-gitops"
+            ]
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^AEGIS-[0-9]{3}[a-z]?$" }
+        },
+        "requirements": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^R-[0-9]{3}$" }
+        },
+        "decisions": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(D-[0-9]{3}|Q-[0-9]{2})$" }
+        },
+        "adrs": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^ADR-[0-9]{4}$" }
+        },
+        "base_sha": { "type": "string" },
+        "branch": { "type": "string" },
+        "pull_request": { "type": "string" },
+        "timebox_hours": { "type": "number", "exclusiveMinimum": 0 },
+        "acceptance": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 5 },
+          "description": "Binary, observable criteria. Frozen at approval."
+        },
+        "steps": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "evidence": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Paths under coordination/reports/ plus the commands that produced them."
+        },
+        "blockers": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "retry_count": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "next_action": { "type": "string", "minLength": 5 },
+        "learning_objective": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}
