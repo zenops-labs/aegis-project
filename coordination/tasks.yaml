@@ -466,7 +466,7 @@ tasks:
   - id: AEGIS-061
     title: Local k3d cluster with Cilium as CNI and Hubble flow visibility
     phase: G2
-    status: In progress
+    status: Done
     owner_role: builder
     major_task: true
     approval:
@@ -488,7 +488,14 @@ tasks:
       - Measured memory footprint of cluster plus Cilium is recorded.
     evidence:
       - aegis-project/coordination/reports/AEGIS-061/cluster-and-cilium.md
-    next_action: Implement against ADR-0009.
+    next_action: >-
+      Acceptance is met and verified. Two follow-ups are open and both belong
+      to aegis-gitops, which this task was told not to modify. (1) The committed
+      allow-egress-dns rule does not admit UDP/TCP 53 to the DNS ClusterIP once
+      policy is enforced on a pod; the same query to the CoreDNS pod IP works.
+      Needs a CiliumNetworkPolicy with toCIDR, or Cilium's DNS proxy, and a
+      decision. (2) k3s's metrics-server is unbounded because it is a bundled
+      addon with no Helm values hook; patch its limits after creation.
 
   - id: AEGIS-062
     title: CI pipelines, supply-chain scanning and canonical contract pinning

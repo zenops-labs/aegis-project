@@ -7,6 +7,13 @@
 
 G0 is complete. The five private repositories exist and the control documentation is pushed. The phase stopped at the first gate that needs a human decision, which is deliberate.
 
+**2026-11-25 update — AEGIS-061 is done.** A local k3d cluster runs with Cilium 1.20.5 as the only CNI and the only policy enforcer, Hubble enabled, verified and measured. Evidence: `coordination/reports/AEGIS-061/cluster-and-cilium.md`. Two things a next agent must read there before trusting the environment:
+
+1. **The committed `allow-egress-dns` rule does not admit DNS to the ClusterIP** once policy is enforced on a pod. The CoreDNS pod IP `10.42.0.1` works; `10.43.0.10` is dropped. Any pod in `aegis-dev`, `aegis-staging`, `aegis-prod-sim` or `aegis-platform` will resolve nothing and it will look like a broken workload. Not fixed: the file is owned by `aegis-gitops/base/network/` and was out of scope.
+2. **The cluster in the colima guest is shared.** Four workstreams converge on one k3d cluster; Argo CD, Prometheus and kube-state-metrics arrived while AEGIS-061 was being measured. Before creating a cluster run `k3d cluster list`, and before measuring memory run `helm list -A` so the number is attributed.
+
+The node container uses **1.76 GiB of 7.74 GiB** with everything above running, and the guest had 5.75 GiB available. Memory is not the near-term constraint; the **4 vCPU** will be.
+
 ## Exact state
 
 | Item | Value |
