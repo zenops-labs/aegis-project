@@ -1,7 +1,9 @@
 # Runbook — consumer lag high
 
-**Status:** `Draft`. Never rehearsed.
-**Alert:** `ConsumerLagHigh` — durable consumer pending messages above threshold for 10 minutes.
+**Status:** `Draft`. Never rehearsed. Do not present as tested.
+**Severity:** SEV2
+**Alert:** `ConsumerLagHigh` — durable consumer pending messages above 1000 for 10 minutes.
+**SLO:** SLO-3, 99% of messages whose `recorded_at − occurred_at` is under 5s.
 
 ## What it means
 

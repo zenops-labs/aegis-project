@@ -3,6 +3,35 @@
 **For:** the next agent or the next human picking this up.
 **Read first:** `coordination/CURRENT_STATE.md`, then `coordination/APPROVALS.md`, then `coordination/tasks.yaml`.
 
+## AEGIS-063 — observability stack (2026-11-25)
+
+**State:** In review. Deployed and available on the local cluster; the ADR-0010
+acceptance test is not yet passing, because the services do not emit OTLP.
+
+| Item | Value |
+| --- | --- |
+| Manifests | `aegis-gitops/platform/observability/`, seven workloads, all `1/1` |
+| Verification | `aegis-gitops/tools/verify-observability.sh` -> exit 0, 149 assertions |
+| Falsification | `aegis-gitops/tools/falsify-observability.sh` -> exit 0, 17/17 mutations gave exit 1 |
+| Runbooks | `docs/sre/runbooks/`, nine, one per alert, all `Draft` and unrehearsed |
+| Cluster | `k3d` cluster `aegis`, created by another task. Nothing here created one |
+| Deployed or rendered? | **Deployed.** Seven deployments report `1/1` available |
+| Alert path proven | `TelemetryIngressDown` fired, routed, and arrived in Alertmanager with its `runbook_url` |
+| Not proven | One request producing a trace plus a log line under the same trace id |
+| Next action | Wire `aegis-api` to `otel-collector.aegis-platform.svc:4317`, send one request, then compare the `trace_id` in Tempo with the one in Loki |
+
+**What deployment found that rendering could not** — eight defects, all fixed
+and documented in `aegis-gitops/platform/observability/README.md`. The two worth
+remembering: a sub-kustomization without `namespace:` installs into `default`
+and reports success, and NetworkPolicy egress is evaluated on the pre-DNAT
+destination, so a rule selecting pods never matches a client dialling a Service.
+
+**One defect is not in these repositories' scope to fix and is recorded rather
+than patched:** `aegis-gitops/base/network/20-allow-telemetry.yaml` matches the
+collector's pod label, but a client dials the Service VIP. Its egress rule needs
+an `ipBlock` twin for the Service range. It is listed in
+`aegis-gitops/REMAINING_WORK.md`.
+
 ## Where the work stopped
 
 G0 and G1 are complete and G2 is in progress. The five private repositories exist
