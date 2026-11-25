@@ -589,6 +589,61 @@ tasks:
       - Each experiment names the alert that fired and the runbook that resolved it.
     next_action: Needs a working cluster and observability stack first.
 
+  - id: AEGIS-066
+    title: AWS EKS, data, IAM and registry modules plus the deployment readiness assessment
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        OpenTofu modules for EKS, RDS, IAM, ECR and state bootstrap, validated
+        locally and where possible planned against the emulator. No Azure or AWS
+        account, no credentials, no apply against real AWS.
+    repositories: [aegis-infrastructure, aegis-project]
+    requirements: [R-004, R-005, R-006]
+    decisions: [D-101, D-102]
+    adrs: [ADR-0002]
+    dependencies: [AEGIS-020b]
+    acceptance:
+      - Every module passes tofu fmt, init -backend=false and validate.
+      - Pod Identity vs IRSA is decided and written as an ADR.
+      - AWS_READINESS.md states plainly what is ready, unverified and blocked.
+      - A numbered owner checklist reaches a first real deployment attempt.
+    blockers:
+      - No AWS account (Q-03) and no spend ceiling (Q-04).
+      - The emulator returns 403 on EKS CreateCluster, so EKS cannot be planned.
+    next_action: In progress; nothing may be applied to real AWS.
+
+  - id: AEGIS-067
+    title: Container images, digests and the build pipeline
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Multi-stage Dockerfiles for both services, built for linux/arm64, loaded
+        into the local k3d cluster and verified by running a pod at the real
+        digest. No registry push, no cosign install.
+    repositories: [aegis-api, aegis-shipment, aegis-project]
+    requirements: [R-008, R-009, R-012]
+    adrs: [ADR-0004, ADR-0007]
+    acceptance:
+      - Both images build and are PSS restricted-compatible.
+      - A pod in the cluster runs at the real digest, proven by status.
+      - /healthz avoids dependencies and /readyz reflects them.
+    blockers:
+      - Every workload currently shows InvalidImageName from a placeholder digest.
+      - Signing is Deferred; cosign is absent.
+    next_action: In progress.
+
   - id: AEGIS-070
     title: Public release review of the named repositories
     phase: G5

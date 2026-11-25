@@ -60,6 +60,8 @@ Because the ADRs are adopted without a separate review round, each accepted ADR 
 | `AEGIS-064` | Argo CD GitOps, ApplicationSet promotion, EKS best-practices guide | manifests and documentation; controller installed locally | $0 | **Approved** | 2026-11-25 | owner instruction: automated GitOps; ADR-0005 accepted |
 | `AEGIS-056` | Supply-chain pipeline with SBOM, scanning, signing and admission verification | CI workflow changes in three repositories; signing identity needed | $0 locally | **Awaiting approval** | `cosign` is not installed and installing global tools needs explicit approval; ADR-0007 accepted but rule 4 is audit-only |
 | `AEGIS-065` | Load baseline and failure experiments (k6) | local containers only | $0 | **Awaiting approval** | needs a working cluster first (AEGIS-061) |
+| `AEGIS-066` | EKS, RDS, IAM, ECR and state-bootstrap modules plus the AWS readiness assessment | local files and emulator only; no AWS account, no credentials, no apply | $0 | **Approved** | 2026-11-25 | owner instruction: "bring the whole project cloud deployment ready" |
+| `AEGIS-067` | Container images, digests and the build pipeline | local Docker and local k3d only; no registry push | $0 | **Approved** | 2026-11-25 | owner instruction: complete the things on local |
 
 ### `AEGIS-062` — what was and was not done, 2026-11-25
 
