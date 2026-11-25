@@ -94,12 +94,19 @@ repositories:
 # contracts/PINNED_CONTRACT. That pin is the one cross-repository fact that is
 # mechanically checked; see docs/security/SUPPLY_CHAIN.md.
 tested_combination:
-  recorded_at: null
+  # Recorded 2026-11-26 from a run where the full REST -> gRPC -> PostgreSQL path
+  # worked in the local k3d-aegis-lab cluster. A release is this tuple, not a
+  # single commit (ADR-0003 rule 5).
+  #
+  # What this tuple is known to do: create, idempotent replay, read, legal and
+  # illegal transitions, and the event timeline all pass. What it is NOT known
+  # to do: export spans to Tempo, expose /metrics, or run on EKS.
+  recorded_at: "2026-11-26"
   aegis-project: null
-  aegis-api: null
-  aegis-shipment: null
-  aegis-infrastructure: null
-  aegis-gitops: null
+  aegis-api: f40f100c2916ea84b03513604449e84db5c4fcbd
+  aegis-shipment: c149339e0df691999ef364a04524aad82ec5185e
+  aegis-infrastructure: a4d10ea2e9aa2f0a556149108e5d312673eed38f
+  aegis-gitops: a87041c59c9da7e96120529ea01a23ad7b448f26
 
 # Contracts and where the authoritative copy lives.
 contracts:
