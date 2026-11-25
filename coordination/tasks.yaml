@@ -463,6 +463,28 @@ tasks:
       - Residual scan clean after destroy.
     next_action: Blocked until the account and the estimate exist.
 
+  - id: AEGIS-063
+    title: Observability stack with correlated traces, bounded retention and runbooks
+    phase: G2
+    status: In review
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Approved
+      date: "2026-11-25"
+      reference: coordination/APPROVALS.md, 2026-11-25 batch approval
+      scope: Observability manifests, alert rules, dashboards and runbooks in aegis-gitops and aegis-project. Local cluster only.
+    repositories: [aegis-gitops, aegis-project]
+    requirements: [R-013, R-017]
+    decisions: [D-110]
+    acceptance:
+      - Prometheus, Loki, Tempo, Grafana, Alertmanager and the OTel Collector run with requests and limits, and retention is stated numerically.
+      - Every alert carries a runbook_url, and every runbook exists.
+      - Dashboards are committed JSON, loaded by Grafana from Git.
+      - tools/verify-observability.sh asserts the rules and fails when they are violated.
+      - A single request produces a trace, a log line and a metric under one trace id.
+    next_action: Correlation is not yet demonstrated because the services do not emit OTLP. Wire aegis-api to the collector, then run the ADR-0010 acceptance test.
+
   - id: AEGIS-070
     title: Public release review of the named repositories
     phase: G5
