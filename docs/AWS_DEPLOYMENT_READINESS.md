@@ -5,6 +5,33 @@
 
 ---
 
+## Cloud blockers found and fixed locally, 2026-11-26
+
+Each of these was harmless on a single-node lab cluster and would have failed
+silently on EKS. All are now fixed and **tested**, with the tests falsified to
+show they catch the regression.
+
+| Blocker | Why it is silent | Fix | Test |
+| --- | --- | --- | --- |
+| NetworkPolicy `ipBlock`s hardcoded to k3d's `10.43.x.x` | A policy matching nothing is still a valid policy; it applies cleanly and denies everything | Service range is now the whole `/16`; the check fails when a block matches no live ClusterIP | `tools/verify-network-cidr.sh` |
+| No PodDisruptionBudgets | A node drain evicts every replica at once; nothing reports it | PDB per workload, `maxUnavailable: 1` | `tools/verify-cloud-readiness.sh` |
+| Default 30s grace vs a documented 20s drain | The process is SIGKILLed mid-drain; it looks like a slow client | `terminationGracePeriodSeconds: 35` | same |
+| Plaintext database connection | `sslmode=prefer` falls back to plaintext, so RDS connects unencrypted and looks healthy | The service refuses to start without a usable `sslmode`; `AEGIS_ALLOW_PLAINTEXT_DB=1` is the explicit lab override | 7 unit tests in `shipment-store`, falsified |
+
+Two of my own fixes were wrong on the first attempt and are recorded because the
+pattern matters: a `preStop: sleep 5` hook that cannot run on a distroless image,
+and a quota check that summed limits instead of requests. Both were caught before
+committing, the second by running the check against a known-good config.
+
+### Still unfixable locally
+
+- **IRSA / Pod Identity.** The token audience and trust policy only exist on a real cluster.
+- **VPC CNI pod addressing.** The masquerade rules and pod IP allocation differ from flannel.
+- **Node instance type and capacity.** Single-AZ `t3.small` × 2 is an untested guess.
+- **ELB provisioning.** No ingress is defined (ADR-0006 unaccepted), so nothing can be exposed.
+- **Image digests.** The local cluster has no registry, so images carry tags. ECR produces the digest that replaces them.
+- **RDS failover behaviour.** The pool has no reconnect test against a real failover.
+
 ## Owner decisions — 2026-11-26
 
 The owner answered all five blocking questions. Recorded here because each changes what the code must do, and none should be re-litigated by a later agent.
