@@ -26,13 +26,29 @@ kubectl --kubeconfig /tmp/lab-kc.yaml get nodes   # Ready
 | Network policy | **Working** | 8 policies; deny proven by Hubble `DROPPED` verdicts |
 | Observability pods | **Working** | 7/7 `1/1`: Prometheus, Loki, Tempo, Grafana, Alertmanager, OTel, KSM |
 | Trace **propagation** | **Working** | inbound `traceparent` id is honoured and echoed as `x-request-id` |
-| Trace **export to Tempo** | **NOT working** | neither service initialises an OTLP exporter |
+| Trace **export to Tempo** | **Working** | one trace id spans both services, API span is parent of the shipment span |
+| Application metrics | **Working** | `curl /metrics` returns `aegis_api_requests_total{method,status}` |
+| Loki log ingestion | **NOT working** | Promtail runs and discovers pods, but no streams arrive in Loki |
 
 ## 2. The exact gap that remains
 
-`opentelemetry` and `opentelemetry_sdk` are dependencies of `aegis-api` but nothing initialises them, so no span is ever exported. `src/trace.rs` correctly parses, generates and forwards W3C `traceparent`, which is why propagation passes and export fails. The same is true of `aegis-shipment`.
+**Traces now correlate.** One request produces one trace id, with the `aegis-api`
+span as the parent of the `aegis-shipment` span. Verified in Tempo:
 
-The ADR-0010 acceptance test — one request producing a trace findable in Tempo plus a log line in Loki under the same id — therefore cannot pass yet.
+```
+aegis-api      POST /v1/shipments  span fMhvHAdq  parent (root)
+aegis-shipment create_shipment     span Kp0JiwPg  parent fMhvHAdq
+```
+
+The two underlying bugs were: the edge created no span at all (it only echoed a
+header), and the domain service defined a `TRACEPARENT` constant it never used,
+so every span it made was a root. Both are fixed.
+
+**Logs do not reach Loki.** Promtail runs, discovers every pod, and ships
+nothing. Loki has zero streams. The ingest NetworkPolicy and the shipper's own
+namespace now exist, so the remaining cause is inside Promtail's config or its
+push path rather than in admission or policy. This is the one unfinished item
+from the four tasks.
 
 ---
 
@@ -41,11 +57,19 @@ The ADR-0010 acceptance test — one request producing a trace findable in Tempo
 ### Packet 1 — Reconcile the branches (owner: aegis-project)
 The five repositories each carry local commits that have never been pushed or seen by another repository's CI. `coordination/repositories.yaml` `tested_combination` is still `null`. Record the commit tuple that is known to work: `aegis-api@f40f100`, `aegis-gitops@a87041c`, `aegis-shipment@c149339`, `aegis-project@<this commit>`.
 
-### Packet 2 — OTLP export from both services (owner: aegis-api, aegis-shipment)
-Initialise `opentelemetry_sdk` with an OTLP gRPC exporter pointed at `OTEL_EXPORTER_OTLP_ENDPOINT`, create spans in the request and gRPC paths, and shut the tracer down on SIGTERM so buffered spans are flushed. Pass: a trace id found in Tempo matches a Loki log line and a span tree spanning both services. **This is the only remaining acceptance test.**
+### Packet 2 — OTLP export from both services (owner: aegis-api, aegis-shipment) — **DONE**
+Both services export spans and the trace id is shared. See §2.
 
-### Packet 3 — Metrics endpoints (owner: both services)
-Neither service exposes `/metrics`. Prometheus has nothing to scrape for application behaviour, so every alert in `aegis-gitops` that references request rate is evaluating an empty series. Pass: `curl` on `/metrics` returns a `200` with process and request counters.
+### Packet 3 — Log ingestion (owner: aegis-gitops)
+`promtail` runs in `aegis-logs` and ships nothing. Diagnose in this order: Promtail's
+own log for push errors (`kubectl -n aegis-logs logs ds/promtail`), then whether the
+config's `clients` URL resolves from the shipper pod, then the Loki push API
+returning 204. **Do not** widen the NetworkPolicy again before reading the
+shipper's own log — the policy already permits the path.
+
+### Packet 3b — `/metrics` on aegis-shipment (owner: aegis-shipment)
+Done for `aegis-api`; the domain service still exposes none. It serves gRPC only,
+so it needs a separate HTTP listener.
 
 ### Packet 4 — Argo CD reconciling from Git (owner: aegis-gitops)
 Argo CD is installed but its Applications are not reconciling the repositories in this cluster. The git-daemon workaround exists but is a snapshot, not the delivery model. Pass: `kubectl -n argocd get applications` shows `Synced`/`Healthy` for the three overlays.
