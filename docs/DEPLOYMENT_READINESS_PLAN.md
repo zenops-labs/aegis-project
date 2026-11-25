@@ -26,29 +26,42 @@ kubectl --kubeconfig /tmp/lab-kc.yaml get nodes   # Ready
 | Network policy | **Working** | 8 policies; deny proven by Hubble `DROPPED` verdicts |
 | Observability pods | **Working** | 7/7 `1/1`: Prometheus, Loki, Tempo, Grafana, Alertmanager, OTel, KSM |
 | Trace **propagation** | **Working** | inbound `traceparent` id is honoured and echoed as `x-request-id` |
-| Trace **export to Tempo** | **Working** | one trace id spans both services, API span is parent of the shipment span |
-| Application metrics | **Working** | `curl /metrics` returns `aegis_api_requests_total{method,status}` |
-| Loki log ingestion | **NOT working** | Promtail runs and discovers pods, but no streams arrive in Loki |
+| Trace **export to Tempo** | **Working** | inbound trace id becomes the root; shipment span parented by the api span |
+| Application metrics | **Working** | `aegis_api_*` (43 series) and `aegis_shipment_grpc_*` |
+| Loki log ingestion | **Working** | five namespaces; both `api` and `shipment` streams |
+| Trace ↔ log correlation | **Working** | one request id found in Tempo across two services AND in Loki |
+| Kubernetes metrics | **Working** | kube-state-metrics, 2911 `kube_*` series |
+| Argo CD reconciliation | **Working** | dev, staging, prod-sim, root all Synced and Healthy |
+| Postgres reseed | **Working** | `scripts/reseed-dev.sh`, idempotent, verified twice |
 
-## 2. The exact gap that remains
+## 2. What remains
 
-**Traces now correlate.** One request produces one trace id, with the `aegis-api`
-span as the parent of the `aegis-shipment` span. Verified in Tempo:
+Nothing in the local platform is known to be broken. The four earlier gaps are
+closed:
 
-```
-aegis-api      POST /v1/shipments  span fMhvHAdq  parent (root)
-aegis-shipment create_shipment     span Kp0JiwPg  parent fMhvHAdq
-```
+- **Logs reach Loki** — Promtail now builds `__path__` from
+  `__meta_kubernetes_pod_uid` alone. Two attempts failed first because Promtail
+  builds the target key before this file's relabel rules can write derived
+  labels, so `namespace` and `pod` rendered empty.
+- **kube-state-metrics runs** — its liveness probe pointed at the telemetry port
+  that serves `/readyz`, not the main port that serves `/livez`, so the kubelet
+  killed a healthy container every cycle. The resulting log line was an
+  API-connection error, which sent three earlier diagnoses down a network path
+  that was never at fault.
+- **`aegis-shipment` is deployed in every environment** — it had been declared
+  only in the ad-hoc dev manifests, so staging and prod-sim ran an edge with
+  nothing behind it.
+- **A request produces one trace id in both backends** — the edge now adopts the
+  inbound `traceparent` as its span's parent, and the span field no longer
+  shadows OpenTelemetry's own `trace_id`.
 
-The two underlying bugs were: the edge created no span at all (it only echoed a
-header), and the domain service defined a `TRACEPARENT` constant it never used,
-so every span it made was a root. Both are fixed.
+Two cosmetic artifacts remain, both harmless:
 
-**Logs do not reach Loki.** Promtail runs, discovers every pod, and ships
-nothing. Loki has zero streams. The ingest NetworkPolicy and the shipper's own
-namespace now exist, so the remaining cause is inside Promtail's config or its
-push path rather than in admission or policy. This is the one unfinished item
-from the four tasks.
+1. The API span's `parentSpanId` is `AAAAAAAA`: the edge has no caller span id at
+   ingress, so a placeholder parent stands in. It marks the trace remote without
+   inventing a link to a span that does not exist.
+2. `aegis-shipment`'s log line for a request is its consumer message, not the
+   RPC, so the shipment stream carries the id only once the event is consumed.
 
 ---
 
