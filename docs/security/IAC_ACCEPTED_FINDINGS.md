@@ -13,9 +13,9 @@
 
 ## Accepted, with reasons
 
-### AWS-0040 / AWS-0041 — EKS public endpoint (CRITICAL)
+### AWS-0040 — EKS public endpoint enabled (CRITICAL)
 
-**Finding:** the cluster endpoint allows public access, and trivy reads the CIDR list as open.
+**Finding:** the cluster endpoint allows public access.
 
 **Why it is accepted:** the operator is on a laptop outside the VPC, and this is a lab. Reaching the API without public access needs a bastion, an SSM session or a VPN — all of which cost more effort than the lab justifies.
 
@@ -25,6 +25,19 @@
 - The endpoint still authenticates through IAM. Public reachability is not public authorisation.
 
 **What would change the decision:** any deployment where the cluster reaches real data. Then `endpoint_public_access = false` plus SSM session manager.
+
+### AWS-0041 — open CIDR on the public endpoint (CRITICAL) — **was a real defect, now fixed**
+
+**First triage was wrong.** I recorded this as a false positive because the variable validation rejects a literal `0.0.0.0/0`. That check was insufficient: `modules/cluster` collapsed `public_access_cidrs` to `[]` whenever public access was off, and **an empty list means EKS stores `0.0.0.0/0`**. The live exposure was therefore wider than the tfvars implied, and a future flip of the boolean would have opened the control plane with no reviewable diff.
+
+Fixed three ways:
+1. The module passes the real CIDR list through instead of collapsing it.
+2. A CIDR-parse validation rejects any range whose network address is `0.0.0.0`, which catches `/0` written another way — the literal string comparison did not.
+3. `endpoint_public_access = true` with an empty list is now rejected outright, with a message naming the consequence.
+
+Verified: all three bad inputs are rejected by `tofu plan`; a valid `/32` plans with zero configuration errors.
+
+The remaining AWS-0041 finding is trivy reading the default config, where public access is on by design for the lab.
 
 ### AWS-0104 — node security group egress to 0.0.0.0/0 (CRITICAL)
 
