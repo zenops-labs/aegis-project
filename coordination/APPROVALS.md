@@ -48,6 +48,33 @@ It does **not** approve, and does not imply:
 
 Because the ADRs are adopted without a separate review round, each accepted ADR records that fact in its own decision record, and `docs/DECISIONS.md` labels the affected entries accordingly. If the owner later asks for changes to ADR-0002 or ADR-0004, the follow-up is a new change request, not a silent edit.
 
+## Owner decisions — 2026-12-01: AWS validation window
+
+The owner approved a **$15.00 USD spend ceiling** for a **2–3 day** validation window. This
+is the first spend ceiling the project has had; D-006 deferred it until a verified estimate
+existed, and the estimate now exists (see the cost table in the handoff report).
+
+| Decision | Value | Consequence |
+| --- | --- | --- |
+| Spend ceiling | **$15.00 USD** | An `aws_budgets_budget` is created at this amount with alerts at 50% ($7.50) and 80% ($12.00). Budgets alert; they do not stop spend — the ceiling is only real if the teardown runs |
+| Window | **2–3 days** | The cluster is destroyed inside the window. A fourth day exceeds the ceiling on control plane alone |
+| Database | **In-cluster PostgreSQL 16**, not RDS | Zero database spend. `modules/data` (RDS) is deferred until after validation |
+| Ingress | **AWS Load Balancer Controller** with Pod Identity | ~$0.55/day, about 11% of the ceiling |
+| Nodes | **Graviton (`t4g`) only**, enforced by validation | The images are arm64-only; a validation block now fails the plan rather than failing at runtime |
+
+### What this still does not authorise
+
+- **`tofu apply` without a separate sign-off.** The ceiling approves the budget, not the
+  apply. The owner reviews the plan resource summary and cost table first.
+- Any spend outside the window, or any component not in the cost table.
+- Amazon RDS, which the owner explicitly deferred.
+
+### The honest risk
+
+A monthly budget of $15 does not stop spend at $15. It emails. If the cluster survives the
+window, the control plane alone is ~$2.40/day and the budget is breached within about a
+week. **The teardown is the control.**
+
 ## Awaiting approval
 
 | Task | Scope | Side effects | Cost | Status | Needs |
