@@ -90,6 +90,28 @@ week. **The teardown is the control.**
 | `AEGIS-065` | Load baseline and failure experiments (k6) | local containers only | $0 | **Awaiting approval** | needs a working cluster first (AEGIS-061) |
 | `AEGIS-066` | EKS, RDS, IAM, ECR and state-bootstrap modules plus the AWS readiness assessment | local files and emulator only; no AWS account, no credentials, no apply | $0 | **Approved** | 2026-11-25 | owner instruction: "bring the whole project cloud deployment ready" |
 | `AEGIS-067` | Container images, digests and the build pipeline | local Docker and local k3d only; no registry push | $0 | **Approved** | 2026-11-25 | owner instruction: complete the things on local |
+| `AEGIS-068` | In-cluster PostgreSQL 16 (arm64) in `aegis-data`, replacing the ad-hoc pod; `modules/data` and RDS deferred | manifests and documentation only; no RDS, no `modules/data` | $0 — no managed database, so no DB spend | **Approved** | 2026-12-01 | owner decision 1A: lowest-cost in-cluster database for testing |
+| `AEGIS-069` | AWS Load Balancer Controller with EKS Pod Identity, plus the Ingress in the environment overlays | local manifests and one Helm chart version; the controller is installed locally only | $0 until an ALB is created by a real cluster. See the ceiling below | **Approved** | 2026-12-01 | owner decision 2B: implement production ingress |
+| `AEGIS-071` | Graviton guardrail on `node_instance_types`; `aws_budgets_budget` at USD 15.00 with 50% and 80% alerts | local OpenTofu only; the budget is created by `tofu apply`, which is **not** approved | $0 now; USD 15.00 ceiling when applied | **Approved (ceiling recorded)** | 2026-12-01 | owner decision 3A and 4B |
+
+### `AEGIS-069` and `AEGIS-071` — the spend ceiling, and what it authorises
+
+The owner approved a **USD 15.00 ceiling for a 2–3 day validation window**.
+That is a ceiling, not an authorisation to apply. `tofu apply` against real AWS
+remains **not approved** and still requires the owner's explicit go-ahead after
+reading the plan and the cost table in `docs/finops/VALIDATION_WINDOW_COST.md`.
+
+The distinction matters because a budget is a *detector*, not a *control*: AWS
+Budgets notifies, it does not cap. A run that reaches the threshold keeps
+spending until it is destroyed, and the budget's own cost is USD 0 only because
+the first two budget actions per account are free.
+
+What the ceiling does authorise: building and validating everything up to the
+apply boundary locally, which is what `AEGIS-068`, `AEGIS-069` and `AEGIS-071`
+describe.
+
+**Destroy remains mandatory and is not delegable to memory.** Every resource
+carries `expiry`; the teardown order is in `docs/finops/TEARDOWN_PLAN.md`.
 
 ### `AEGIS-062` — what was and was not done, 2026-11-25
 

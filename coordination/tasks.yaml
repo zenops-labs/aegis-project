@@ -688,6 +688,101 @@ tasks:
       - Every README claim evidenced.
     next_action: Deferred to G5.
 
+  - id: AEGIS-068
+    title: In-cluster PostgreSQL 16 for the validation window
+    phase: G2
+    status: Done
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-12-01
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Manifests and documentation only. No modules/data, no RDS, no managed
+        database. Owner decision 1A.
+    repositories: [aegis-gitops, aegis-project]
+    requirements: [R-008, R-010]
+    adrs: [ADR-0004]
+    decisions: [D-110]
+    acceptance:
+      - Pod runs and serves queries as aarch64 PostgreSQL 16.
+      - PSS restricted with no policy exception.
+      - Readiness is a process check; liveness does not query the database.
+      - Image is digest-pinned.
+      - scripts/reseed-dev.sh succeeds against it.
+    evidence:
+      - aegis-gitops commit d1b1fca; select version() on the pod returns 16.16 aarch64.
+      - reseed-dev.sh exit 0; verify-cloud-readiness PASS
+    blockers:
+      - emptyDir means data does not survive a restart. Accepted for validation.
+    next_action: >-
+      Revisit only if data must survive a restart; that is a new decision, not a
+      configuration change.
+
+  - id: AEGIS-069
+    title: AWS Load Balancer Controller with Pod Identity and the Ingress
+    phase: G2
+    status: Done
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-12-01
+      reference: coordination/APPROVALS.md
+      scope: >-
+        Local manifests and one pinned Helm chart version. No AWS resource is
+        created; no ALB exists.
+    repositories: [aegis-gitops, aegis-infrastructure, aegis-project]
+    requirements: [R-009]
+    adrs: [ADR-0006]
+    decisions: [D-111]
+    acceptance:
+      - ADR-0006 accepted with a written comparison of three alternatives.
+      - Controller values pin chart 1.7.2 and use Pod Identity, not IRSA keys.
+      - Ingress names a concrete host, target-type ip and /healthz.
+      - verify-overlays rejects a wildcard host, a readiness healthcheck and
+        instance targets.
+    evidence:
+      - aegis-gitops commit d1b1fca; verify-overlays PASS, verify-argocd PASS
+      - Controller renders 12 objects and its two CRDs apply cleanly.
+    blockers:
+      - Controller exits locally: no IMDS to read a region. Correct, not fixed.
+      - No ALB has ever reconciled. "Implemented" is not "proven".
+    next_action: >-
+      First real reconcile happens on the first AWS deployment; that is the
+      first time this task can reach Tested.
+
+  - id: AEGIS-071
+    title: Graviton guardrail and USD 15.00 budget
+    phase: G2
+    status: Done
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-12-01
+      reference: coordination/APPROVALS.md
+      scope: |-
+        Local OpenTofu only. The budget resource exists in code; tofu apply is
+        not approved.
+    repositories: [aegis-infrastructure, aegis-project]
+    requirements: [R-012]
+    decisions: [D-111, D-112]
+    acceptance:
+      - A non-Graviton instance type fails tofu plan with a named reason.
+      - The budget has 50% and 80% notifications and no default email.
+      - The estimate and its 3-day margin are recorded.
+    evidence:
+      -
+        tofu plan -var node_instance_types=["t3.small"] fails validation;
+        t4g.small plans to the credential boundary with zero config errors.
+      - tofu validate exit 0; verify-infra PASS from a clean room.
+    blockers:
+      - AWS session expired, so no authoritative tofu plan count exists yet.
+    next_action: >-
+      Re-authenticate, run tofu plan, and read the cost table before any apply.
+
   - id: AEGIS-021
     title: Reconcile skills-lock.json with the installed skill files
     phase: G1

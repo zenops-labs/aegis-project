@@ -100,6 +100,47 @@ Consequence: `tools/validate` is a Go module with one vendored dependency (`go.y
 
 ---
 
+### D-110 — In-cluster PostgreSQL for the validation window, RDS deferred — **Confirmed** (owner decision 1A, 2026-12-01)
+
+PostgreSQL 16 runs as a workload in `aegis-data`. No `modules/data`, no RDS.
+
+| Considered | Rejected because |
+| --- | --- |
+| RDS via `modules/data` | Adds a managed instance to every plan, slows apply and destroy, and cannot be torn down and rebuilt as fast as a pod. The validation window is about proving the platform, not the database vendor |
+| In-cluster PostgreSQL (**chosen**) | Zero database spend, one `apply` and `destroy`, and the same image contract the services already use |
+
+**Cost of the choice, stated rather than glossed:** `emptyDir` means the database does not survive a pod restart, and `scripts/reseed-dev.sh` exists because that is true. This is acceptable for a validation window and unacceptable for anything holding real data. Revisiting it is a new decision, not a configuration change.
+
+The image is 16 (owner's choice) while the earlier ad-hoc pod ran 17. The divergence is recorded in `aegis-gitops/platform/data/postgres.yaml` rather than silently reconciled.
+
+**Overturned by:** a requirement that data survive a restart, or a decision to measure RDS behaviour as part of the exercise.
+
+---
+
+### D-111 — Graviton node types are enforced in IaC, not in documentation — **Confirmed** (owner decision 3A, 2026-12-01)
+
+`node_instance_types` carries an OpenTofu `validation` that rejects any type outside `t4g|m6g|m7g|c6g|c7g|r6g|r7g`. The container images are `linux/arm64` only, so an x86 node would fail at runtime with `exec format error` — a failure whose error message names nothing an operator can act on.
+
+A comment saying "keep this arm64" is not a control: it is read by the person who wrote it and by nobody else. A `validation` block fails the plan, before anything is created, and names the reason.
+
+**Overturned by:** building multi-arch images, at which point the guard moves from the node type to the image pipeline.
+
+---
+
+### D-112 — A USD 15.00 spend ceiling for a 2–3 day window — **Confirmed** (owner decision 4B, 2026-12-01)
+
+An `aws_budgets_budget` at USD 15.00 with notifications at 50% (USD 7.50) and 80% (USD 12.00). The itemised estimate is `docs/finops/VALIDATION_WINDOW_COST.md`.
+
+**What must not be misread:** an AWS budget is a detector. It emails; it does not cap. Reaching USD 15.00 does not stop a running cluster — destroying it does. The ceiling answers "what will I accept being charged", not "what will prevent it".
+
+The estimate puts a tidy 3-day window at USD 14.11, which is 94% of the ceiling. Spot-to-on-demand alone breaches it. The recorded recommendation is **2 days**.
+
+`tofu apply` against real AWS remains **not approved**. The ceiling is a precondition for asking, not the permission itself.
+
+**Overturned by:** a revised estimate with headroom, or a larger ceiling approved in `coordination/APPROVALS.md`.
+
+---
+
 ## Part C — Open items
 
 | ID | Question | Blocks | Needed at |

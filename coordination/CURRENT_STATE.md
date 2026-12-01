@@ -52,7 +52,21 @@ The control documentation is written and reconciled against the user's eight con
 - **`tools/validate` does not validate `tasks.yaml` against `task-schema.json`.**
   `checkTasks` decodes into a struct and ignores unknown keys, so an undocumented
   task field is silently accepted. Follow-up, not fixed in AEGIS-062.
-- No AWS account, no provisioning, no spend: needs G3.
+- No AWS account work, no provisioning, no spend: needs G3. `tofu apply` is **not
+  approved** even though the USD 15.00 ceiling is recorded (AEGIS-070).
+- **`modules/data` (RDS) is deliberately not built.** The owner chose in-cluster
+  PostgreSQL 16 for the validation window (decision 1A, AEGIS-068). The database
+  is `emptyDir`, so data does not survive a pod restart. This is recorded, not
+  hidden; `scripts/reseed-dev.sh` rebuilds it.
+- **The ALB controller cannot run on the local cluster.** It exits at startup
+  because there is no EC2 metadata service to read a region from. It is
+  deployed and left in `CrashLoopBackOff` deliberately, so nobody reads its
+  presence as proof that ingress works. Verified behaviour, first real
+  reconcile is deferred to the first AWS deployment.
+- **NATS is unmanaged** in `aegis-data`. It is an ad-hoc Deployment from an
+  earlier phase with no manifest in `aegis-gitops`. The namespace's default-deny
+  policy selected it and made it unreachable until `allow-ingress-nats` was
+  added. Bringing it under management is a follow-up.
 - No load or failure experiment executed: needs G2/G4.
 - No visibility change: needs G5.
 - No collaborator invited: needs approval and usernames.
@@ -71,10 +85,20 @@ The control documentation is written and reconciled against the user's eight con
 
 ## Next concrete action
 
-Ask the owner to decide three things, then run the next approved research package:
+1. **Re-authenticate AWS** (`aws login --region ap-southeast-2 --profile aegis`).
+   The session expired, so the authoritative `tofu plan` resource count could not
+   be produced. A plan needs credentials to render.
+2. **Run `tofu plan` and read `docs/finops/VALIDATION_WINDOW_COST.md`.** A 3-day
+   window lands at ~USD 14.11 against the USD 15.00 ceiling — 94% of it, with
+   USD 0.89 of margin. Falling back from Spot to on-demand alone breaches it.
+   Plan for **2 days**, not 3.
+3. **Only then decide whether to apply.** Applying is not authorised by the
+   ceiling; it needs its own explicit go-ahead.
 
-1. Q-01 — GitHub plan: stay Free with advisory controls, or pay for Team.
-2. AEGIS-110 — accept or amend ADR-0002 and ADR-0004.
-3. AEGIS-020b — approve extending the emulator matrix and attempting a real `tofu apply` against it.
+Deferred and awaiting the owner, not blocking:
 
-See `coordination/HANDOFF.md` for the exact prompts and the next approval packet.
+- Q-01 — GitHub plan: stay Free with advisory controls, or pay for Team.
+- AEGIS-110 — accept or amend ADR-0002 and ADR-0004.
+- AEGIS-020b — approve extending the emulator matrix.
+
+See `coordination/HANDOFF.md` for the exact prompts.

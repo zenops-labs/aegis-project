@@ -3,6 +3,81 @@
 **For:** the next agent or the next human picking this up.
 **Read first:** `coordination/CURRENT_STATE.md`, then `coordination/APPROVALS.md`, then `coordination/tasks.yaml`.
 
+## AEGIS-068 / 069 / 070 — database, ingress, guardrails (2026-12-01)
+
+**State:** In review. Built, applied to the local cluster, and verified. **Nothing
+applied to AWS.** No ALB, no RDS, no spend.
+
+Decisions taken by the owner, all recorded in `docs/DECISIONS.md` and
+`coordination/APPROVALS.md`:
+
+| Decision | Choice |
+| --- | --- |
+| Database (1A) | In-cluster PostgreSQL 16 arm64. No `modules/data`, no RDS |
+| Ingress (2B) | AWS Load Balancer Controller with EKS Pod Identity. ADR-0006 **Accepted** |
+| Architecture (3A) | Graviton guardrail on `node_instance_types` |
+| Spend (4B) | USD 15.00 ceiling, 2–3 day window, budget at 50% and 80% |
+
+### What exists now
+
+- `aegis-gitops/platform/data/` — PostgreSQL 16.16-alpine, PSS `restricted` with
+  no exception, digest-pinned image, `emptyDir` with `sizeLimit`, readiness
+  `pg_isready`, liveness `tcpSocket` only.
+- `aegis-gitops/platform/ingress/` — ALB controller chart 1.7.2, pinned by
+  version, Pod Identity (no `role-arn` annotation anywhere).
+- `aegis-gitops/base/workload/ingress.yaml` — one Ingress, host patched per
+  overlay (`aegis-dev|staging|prod-sim.aegis.invalid`).
+- `aegis-infrastructure` — Graviton `validation` on both `node_instance_types`
+  variables, `aws_eks_pod_identity_association`, `aws_budgets_budget`.
+
+### Verified, with the command
+
+| Check | Command | Result |
+| --- | --- | --- |
+| All overlay rules | `ruby tools/verify-overlays.rb` | PASS |
+| Platform workload rules | `./tools/verify-cloud-readiness.sh` | PASS |
+| Network CIDRs | `./tools/verify-network-cidr.sh` | PASS |
+| Argo CD values | `./tools/verify-argocd.sh` | PASS |
+| Observability | `./tools/verify-observability.sh` | 161 assertions PASS |
+| Reconcile | `kubectl -n argocd get applications` | 4/4 Synced Healthy |
+| Database serves | `psql -c 'select version()'` | PostgreSQL 16.16 aarch64 |
+| Reseed | `scripts/reseed-dev.sh` | exit 0 |
+| Request path | `curl` create/replay/status/events | 201 / 200 / 409+200 / 200 |
+| Idempotency | `select count(*) ... where reference=...` | 1 row, 2 events |
+| Graviton guard | `tofu plan -var node_instance_types=["t3.small"]` | rejected |
+
+### Four defects found and fixed while verifying
+
+1. **Postgres crash-looped five times.** The entrypoint's `chmod` on `PGDATA`
+   failed with `EPERM` because the `emptyDir` root is uid 0 and `chmod` needs
+   `CAP_FOWNER`; `restricted` forbids `drop: [ALL]` being undone. Fixed with an
+   init container that creates a `PGDATA` **subdirectory**, so the chmod targets
+   a directory uid 70 owns. The first two attempted fixes were both wrong; the
+   mechanism was reproduced in a busybox probe rather than guessed.
+2. **`aegis-shipment` crash-looped with `Connection refused` to NATS.** The
+   namespace default-deny applied to the unmanaged NATS pod. Fixed with an
+   explicit `allow-ingress-nats`; the default deny stays.
+3. **The Ingress never existed** despite ADR-0006 being accepted. Added to
+   `base/workload/` with the host patched per overlay.
+4. **`verify-overlays.rb` banned all Ingresses** — a check that encoded the
+   pre-decision state and would have failed a correct tree. Replaced with
+   constraints (class, scheme, target-type, `/healthz`, no wildcard hosts, no
+   Gateway), and each new assertion was falsified to confirm it bites.
+
+### Traps for the next agent
+
+- **The ALB controller is in `CrashLoopBackOff` locally and that is correct.**
+  No IMDS to read a region from. Do not "fix" it by pinning `region` in
+  `values.yaml`: that value would be wrong for any other cluster and would hide
+  the fact that the chart has never reconciled a real ALB.
+- **The budget is a detector, not a cap.** Reaching USD 15.00 notifies; it does
+  not stop spend. Destroying is the control.
+- **A 3-day window is 94% of the ceiling.** Spot→on-demand alone breaches it.
+  Plan 2 days.
+- **Local cluster secrets are not in Git** and were created by hand. A fresh
+  cluster needs `aegis-pg`, `aegis-api-jwt` (`JWT_KEY` = the **public** key for
+  RS256), and then `scripts/reseed-dev.sh`.
+
 ## AEGIS-063 — observability stack (2026-11-25)
 
 **State:** In review. Deployed and available on the local cluster; the ADR-0010
