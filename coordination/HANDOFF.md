@@ -3,6 +3,75 @@
 **For:** the next agent or the next human picking this up.
 **Read first:** `coordination/CURRENT_STATE.md`, then `coordination/APPROVALS.md`, then `coordination/tasks.yaml`.
 
+## AEGIS-072 / 073 / 074 / 075 — enforcement, IMDSv2, prod-sim, docs (2026-12-03)
+
+**State:** Done, measured on the live cluster. Cluster `lab-aegis` is still
+running and **has not been destroyed**. Screenshots are the next step, then
+teardown.
+
+Decision taken by the owner: **D-113**, NetworkPolicy enforcement is a dataplane
+property and is owned in `aegis-infrastructure`, not by a `kubectl` step.
+
+### What changed
+
+| Repository | Change | Commit |
+| --- | --- | --- |
+| `aegis-infrastructure` | `aws_launch_template.nodes` (IMDSv2 required, hop limit 1, no SSH), `node_group_name_prefix`, `launch_template` on the node group, `aws_eks_addon.vpc_cni` with `enableNetworkPolicy=true` | local worktree, not yet pushed |
+| `aegis-gitops` | `base/network/40-allow-alb-ingress.yaml`, `tools/verify-network-policy.sh`, smoke-test payload fixes, docs | `c354b75`, `729154e` on `main` |
+| `aegis-project` | D-113, AEGIS-072–075, this handoff | this commit |
+
+### Verified, with the command
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Enforcement is on | `aws eks describe-addon --addon-name vpc-cni` | `ACTIVE`, `enableNetworkPolicy: "true"` |
+| The agent is running | `kubectl -n kube-system get ds aws-node -o wide` | third container `aws-network-policy-agent` |
+| Cross-namespace traffic denied | `./tools/verify-network-policy.sh` | dev -> staging:50051 and :8080 denied (RST) |
+| Data plane still open | same | postgres:5432 and nats:4222 open, DNS resolves |
+| IMDSv2 | `aws ec2 describe-instances` on all three | `HttpTokens=required`, hop 1, cluster SG only |
+| No drift | `tofu plan -detailed-exitcode` | `No changes. Your infrastructure matches the configuration.` |
+| Node group | `aws eks describe-nodegroup` | `ACTIVE`, 3 Ready, launch template attached |
+| Applications | `kubectl -n argocd get applications` | 4/4 `Synced Healthy` |
+| End to end through the ALB | `./scripts/smoke-test.sh aegis-dev` | 8/8, 201 / 200 / 200 / 200 / 409 / 3 events |
+
+### The three findings, and why each mattered
+
+1. **Policies were enforced by nothing.** The VPC CNI ran with
+   `--enable-network-policy=false`. The measurement that proved it was a packet
+   from `aegis-dev` to `aegis-staging:50051`, which succeeded.
+2. **The ALB had no ingress allow.** Default-deny denies ingress and only
+   `api -> shipment:50051` was allowed. Switching enforcement on without
+   `40-allow-alb-ingress.yaml` takes the only external entry point offline, and
+   the symptom is unhealthy targets, not a policy error.
+3. **A node security group with no ingress rules made the node group
+   unjoinable.** The first launch template named `lab-aegis-nodes`; the apply
+   ended after 33 minutes with `NodeCreationFailure`. Removing the field is the
+   fix, because EKS then attaches the cluster group. The empty group is a defect
+   in `modules/network`, tracked as AEGIS-077.
+
+### Two smaller defects found while making the smoke test pass
+
+- **No private JWT key existed anywhere.** All three namespaces held a public
+  key with no retained private half, so no token could be minted and every
+  authenticated request was `401` while `/healthz` stayed green. `dev` was
+  re-keyed; `staging` and `prod-sim` were **not**, and cannot authenticate today.
+- **The smoke test sent a payload the domain rejects.** It omitted `reference`
+  and used lowercase place names; the domain requires a 4–64 character
+  `reference` and 1–8 characters of `A-Z`/`0-9` for each place. The API's own
+  validation is weaker, so the rejection arrived as a generic `400`. The script
+  is fixed; the API gap is AEGIS-076.
+
+### What the next agent must not do
+
+- **Do not run `tofu destroy` before the screenshots exist.**
+- **Do not re-add `vpc_security_group_ids` to the launch template** without
+  first giving `lab-aegis-nodes` an ingress rule that admits the cluster group on
+  443. As exported, that group allows nothing.
+- **Do not switch the add-on to `PRESERVE`.** It reports `ACTIVE` while the
+  self-managed `--enable-network-policy=false` stays in force.
+
+---
+
 ## AEGIS-068 / 069 / 070 — database, ingress, guardrails (2026-12-01)
 
 **State:** In review. Built, applied to the local cluster, and verified. **Nothing

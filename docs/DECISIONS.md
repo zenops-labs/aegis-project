@@ -141,6 +141,21 @@ The estimate puts a tidy 3-day window at USD 14.11, which is 94% of the ceiling.
 
 ---
 
+### D-113 — NetworkPolicy enforcement is a dataplane property, owned in IaC — **Confirmed** (owner instruction, 2026-12-03)
+
+A `NetworkPolicy` object is an instruction to a dataplane. Without an enforcing agent it is a document. On this cluster the policies were applied for weeks while `aegis-dev -> aegis-staging:50051` stayed reachable, because the VPC CNI ran with `--enable-network-policy=false` and no policy agent existed.
+
+The decision is that enforcement is set on the `vpc-cni` add-on in `aegis-infrastructure`, not by a `kubectl` step and not by a DaemonSet argument edited by hand. Two consequences are part of the decision, not afterthoughts:
+
+- The add-on is **adopted** with `resolve_conflicts_on_create = OVERWRITE`. `PRESERVE` would leave the self-managed pod spec in place while reporting the add-on active: healthy and enforcing nothing.
+- The CNI version is **pinned to the build already running**. Adoption is already sensitive; changing the config and the version in one step makes a failure unattributable.
+
+The claim this enables is testable and is the only one accepted: a packet from one environment to another times out while the shared data plane still answers. The test is `tools/verify-network-policy.sh`, and it distinguishes a timeout (drop) from a reset (no listener).
+
+**Overturned by:** a CNI that enforces policies without the add-on, or a cluster whose nodes cannot run the add-on for a documented reason. Either way the packet test stays.
+
+---
+
 ## Part C — Open items
 
 | ID | Question | Blocks | Needed at |

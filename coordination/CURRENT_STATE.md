@@ -1,104 +1,118 @@
 # Current state
 
-**As of:** 2026-11-25. **Phase:** G0 complete; G1 complete; G2 in progress (two
-services have code and CI workflows; none of it has run in CI).
+**As of:** 2026-12-03. **Phase:** G2 in progress; G3 exercised against a real
+account. The lab is **deployed and running** in `ap-southeast-2`, and the three
+architectural findings from the review are fixed and measured.
 **Derived from:** `coordination/tasks.yaml`. If they disagree, the registry wins and this file is stale.
 
 ## One-paragraph summary
 
-The control documentation is written and reconciled against the user's eight confirmed decisions. The five private repositories exist under `zenops-labs`. The official AWS Emulator was built, run and called locally, which corrected a wrong conclusion about its capabilities and produced the most important architectural finding of the phase. Both Rust services now exist with tests, and both consume the canonical contracts under a mechanically verified pin. Both have a CI workflow, but **no workflow has ever executed**: there is no runner, so the pipelines are written and unproven, and that is the single most important open fact. No image is signed, no AWS account exists, no cloud resource has been created, and nothing is public.
+Five private repositories exist under `zenops-labs`. Repository tooling is Go
+(D-109), the two services are Rust, and the lab runs on a real EKS cluster
+(`lab-aegis`) with three Graviton Spot nodes in one managed node group. Four Argo
+CD Applications are `Synced` and `Healthy`. Ingress is an ALB serving `dev` on
+`8080`, and the end-to-end path — create, idempotent replay, two legal
+transitions, one illegal transition, event timeline — passes 8 of 8 through that
+ALB. NetworkPolicy is now **enforced** by the VPC CNI add-on rather than merely
+written down, and a packet test proves cross-namespace traffic is denied while
+the shared data plane still answers. IMDSv2 is required by a launch template and
+read back from every instance. Two things were found by doing this, both
+documented: an ALB ingress rule that had never been needed because nothing was
+enforced, and a node security group exported by `modules/network` that has no
+ingress rules and makes a node group unjoinable if attached.
 
 ## Done
 
 | Item | Evidence |
 | --- | --- |
-| Workspace audit, toolchain and hardware verification | `docs/research/COMPATIBILITY.md` §1, `docs/PROJECT_BRIEF.md` §6 |
-| GitHub identity and organisation verified (`zenops-labs`, Free plan, admin) | `gh api orgs/zenops-labs`, recorded in `docs/PROJECT_BRIEF.md` §6 |
-| Requirements R-001–R-020 recorded | `docs/REQUIREMENTS.md` |
-| D-001–D-008 recorded as confirmed, not reopened | `docs/DECISIONS.md` |
-| Open questions reconciled; only Q-01, Q-02, Q-05 block work | `docs/OPEN_QUESTIONS.md` |
-| Architecture HLD plus five LLD drafts | `docs/ARCHITECTURE.md`, `docs/architecture/` |
-| Eight ADRs (one accepted, seven proposed) | `docs/adr/` |
-| Threat model and control matrix | `docs/security/` |
-| SLO specification and experiment plan | `docs/sre/` |
-| Cost model structure and teardown plan | `docs/finops/` |
-| Curriculum and lab template | `docs/learning/` |
-| AWS Emulator smoke test (built, ran, 10 operations called) | `coordination/reports/AEGIS-020/aws-emulator-smoke-test.md` |
-| Emulator coverage matrix with observed results | `docs/research/EMULATOR_COVERAGE.md` |
-| Skill audit, including the lockfile hash mismatch finding | `docs/research/SKILL_AUDIT.md` |
-| Agent protocol, approvals register, task registry, schema | `coordination/` |
-| Five private repositories created with initial scaffolds | `coordination/reports/AEGIS-100/repository-creation.md`, `gh repo list zenops-labs` |
-| GitHub plan limitation verified by test, not inference (rulesets and branch protection both 403) | `docs/research/SOURCES.md` S-12b, `docs/security/CONTROL_MATRIX.md` PROC-01/02 |
-| Validation workflow green on both pushed commits | `gh run list --repo zenops-labs/aegis-project` |
-| `make validate` passes locally; Gitleaks found no leaks in the working tree | run output recorded in the commit message trail |
-| Both services consume the canonical contracts under a verified pin (AEGIS-062) | `contracts/PINNED_CONTRACT` + `scripts/verify-contract-pin.sh` in `aegis-api` and `aegis-shipment`; verified exit 0 matching and exit 1 with one line appended |
-| CI and supply-chain workflows written for both services (AEGIS-062) | `.github/workflows/ci.yml` in each; every action SHA-pinned, every job with its own `permissions:` |
-| Supply-chain labels recorded per R-012 (AEGIS-062) | `docs/security/SUPPLY_CHAIN.md`, `CONTROL_MATRIX.md` section 3 |
-| trivy dependency gate, gitleaks history scan, SBOM generation verified locally, in both directions | commands and exit statuses in `docs/security/SUPPLY_CHAIN.md` |
-| Ruby validator replaced by a Go tool (`tools/validate`), with its own tests and a vendored dependency | `tools/validate/`, `docs/DECISIONS.md` D-109, AEGIS-004 |
+| Requirements R-001–R-020, D-001–D-008, eight ADRs, threat model, SLO spec, cost model, teardown plan, curriculum, task registry | `docs/`, `coordination/` |
+| Five private repositories created and pushed | `gh repo list zenops-labs` |
+| Ruby validator replaced by a Go tool with its own tests (D-109) | `tools/validate/`, commit `177c3a4`, CI run `45421188501` success |
+| EKS cluster `lab-aegis`, three nodes Ready, one managed group | `kubectl get nodes`; `aws eks describe-nodegroup` |
+| Digest-pinned arm64 images per environment | `docs/IMAGE_DIGESTS.md`, ECR image tags |
+| ALB ingress with `target-type: ip` and a fixed `group.name` | `platform/ingress/`, live Ingress |
+| In-cluster PostgreSQL 16 and NATS, seeded per environment | `platform/data/`, `scripts/seed-env.sh` |
+| Argo CD reconciles four Applications to `Synced`/`Healthy` | `kubectl -n argocd get applications` |
+| NetworkPolicy enforcement on, ALB admitted, packet test green | D-113, `tools/verify-network-policy.sh`, AEGIS-072 |
+| IMDSv2 required, hop limit 1, cluster SG only | `aws ec2 describe-instances` on all three nodes, AEGIS-073 |
+| `prod-sim` identified, synced and seeded | audit-log query, AEGIS-074 |
+| End-to-end path through the ALB, 8 of 8 steps | `scripts/smoke-test.sh aegis-dev` |
+| Showcase and deployment docs updated to the measured state | `aegis-gitops` commit `729154e` |
 
 ## Not done, deliberately
 
-- No application code: needs G2.
-- No CI/GitOps implementation: needs G2.
-- **No workflow in any repository has ever executed.** There is no runner, so every
-  CI file is `Implemented` and not `Tested`. Recorded as the lead finding of AEGIS-062.
-- **No image is signed and no image exists.** `cosign` is not installed, neither
-  service has a Dockerfile, and `AEGIS-056` is `Awaiting approval`. Signing is
-  `Deferred` and stated as not implemented, which is stronger than "audit-only".
-- **`aegis-project` is unpushed with `contracts/`.** The pinned commit
-  `8333673` is fetchable only from the local clone, so the CI route of the pin
-  script cannot succeed yet and `tested_combination` remains `null`.
-- **`tools/validate` does not validate `tasks.yaml` against `task-schema.json`.**
-  `checkTasks` decodes into a struct and ignores unknown keys, so an undocumented
-  task field is silently accepted. Follow-up, not fixed in AEGIS-062.
-- No AWS account work, no provisioning, no spend: needs G3. `tofu apply` is **not
-  approved** even though the USD 15.00 ceiling is recorded (AEGIS-070).
-- **`modules/data` (RDS) is deliberately not built.** The owner chose in-cluster
-  PostgreSQL 16 for the validation window (decision 1A, AEGIS-068). The database
-  is `emptyDir`, so data does not survive a pod restart. This is recorded, not
-  hidden; `scripts/reseed-dev.sh` rebuilds it.
-- **The ALB controller cannot run on the local cluster.** It exits at startup
-  because there is no EC2 metadata service to read a region from. It is
-  deployed and left in `CrashLoopBackOff` deliberately, so nobody reads its
-  presence as proof that ingress works. Verified behaviour, first real
-  reconcile is deferred to the first AWS deployment.
-- **NATS is unmanaged** in `aegis-data`. It is an ad-hoc Deployment from an
-  earlier phase with no manifest in `aegis-gitops`. The namespace's default-deny
-  policy selected it and made it unreachable until `allow-ingress-nats` was
-  added. Bringing it under management is a follow-up.
-- No load or failure experiment executed: needs G2/G4.
-- No visibility change: needs G5.
-- No collaborator invited: needs approval and usernames.
-| Windows preflight not run: nobody has executed the script on those machines. |
-| Local k3d cluster with Cilium 1.20.5, Hubble enabled, measured at 1.76 GiB node container | `coordination/reports/AEGIS-061/cluster-and-cilium.md`, `aegis-gitops` commits `bf13ad8`, `7443cbe`, `e29ec93` |
+- **`staging` and `prod-sim` cannot authenticate.** Both hold an RSA public key
+  whose private half was not retained, so no token can be minted for them. Only
+  `dev` was re-keyed. Recorded in `aegis-gitops/docs/DEPLOYMENT_EKS.md` §11.
+- **No teardown yet.** Screenshots come first; `tofu destroy` is a separate,
+  explicit step and is **not** approved as part of this work.
+- **No image is signed.** `cosign` is not installed; signing remains `Deferred`
+  and is stated as not implemented.
+- **`aegis-api` validates less than the domain does.** The API accepts any
+  non-empty origin/destination up to 64 characters; the domain requires 1–8
+  characters of `A-Z`/`0-9` and a 4–64 character `reference`. A request can pass
+  the API and fail at the domain with a generic `400` that names no field.
+  AEGIS-076.
+- **`modules/network` exports a node security group with no ingress rules.**
+  Not fixed in the same change as the launch template, because a failure caused
+  by two edits cannot be attributed to either. AEGIS-077.
+- **`tools/verify-overlays.rb` and `tools/sum-cpu-requests.py` remain** and
+  violate D-109. The Ruby script is the only checker for the overlay policy
+  rules, so it cannot be deleted without a replacement. AEGIS-021.
+- **No `metrics-server`**, so there is no resource-usage measurement on this
+  cluster.
+- **The Argo CD Helm release is `failed`** (revision 8) and the running pods do
+  not carry the requests and limits in `argocd/bootstrap/values.yaml`.
+- **No workflow has executed in `aegis-api` or `aegis-shipment`**: there is no
+  runner, so those CI files remain `Implemented`, not `Tested`.
+- No collaborator invited, no visibility change: both need approval and
+  usernames (Q-05).
+- **Q-01 GitHub Free cannot enforce branch protection** (403, verified).
 
 ## Key findings a next agent must not lose
 
-1. **The emulator is more capable than its issue tracker suggests.** `CreateVpc`, `CreateSubnet`, `CreateSecurityGroup`, EKS `CreateCluster`, `CreateNodegroup` and RDS `CreateDBInstance` all return 200 today; the emulated RDS endpoint is a real PostgreSQL wire server. An earlier document in this repository claimed otherwise and was corrected. **Test before designing.**
-2. **It still does not run a node, schedule a pod, authorise IAM or route a packet.** Accepted API calls are not a working cluster.
-3. **GitHub Free cannot enforce review on private repositories.** This is recorded as an unenforced control, not hidden, and is Q-01.
-4. **`skills-lock.json` does not verify** against the installed skill files. Provenance is unresolved (AEGIS-021).
-5. **Docker is colima**, verified working; a port-53 forwarding warning was observed and not investigated.
-6. **Tooling language is Go, services are Rust (D-109).** The previous Ruby validator ran on macOS system Ruby 2.6.10, end-of-life since 2021, and hid a YAML bug: two `acceptance` criteria in `tasks.yaml` were mappings, not strings, because `- If Free: …` is valid YAML for a mapping. The Go tool decodes strictly and caught it.
-7. **`make validate` needs no network.** The only dependency is vendored, so a fresh clone validates offline.
+1. **A NetworkPolicy that nothing enforces is documentation.** This cluster had
+   `default-deny-all` in every environment namespace and the VPC CNI ran with
+   `--enable-network-policy=false`. `dev -> staging:50051` stayed reachable the
+   whole time. The only accepted proof is a packet.
+2. **Enforcement is a dataplane property, so it belongs in IaC.** It is set on
+   the `vpc-cni` add-on with `resolve_conflicts_on_create = OVERWRITE`; `PRESERVE`
+   would report the add-on active while keeping the self-managed spec.
+3. **Turning enforcement on breaks every path that lacks an allow, and the
+   symptom points elsewhere.** The ALB had no ingress allow; without
+   `40-allow-alb-ingress.yaml` the targets go unhealthy and it reads as a load
+   balancer fault. The `api -> shipment` rule needs its `ipBlock` because the CNI
+   evaluates egress before service DNAT.
+4. **A launch template that names a security group can make a node group
+   unjoinable.** `lab-aegis-nodes` has no ingress rules, and the private API
+   endpoint only admits the EKS-managed cluster group. Omitting the field is the
+   fix; attaching an empty group "as well" does not help.
+5. **The emulator is an API-acceptance layer, not a cluster** (D-102). Accepted
+   calls are not a running workload.
+6. **GitHub Free cannot enforce review on private repositories** (Q-01).
+7. **Tooling language is Go, services are Rust (D-109).** macOS system Ruby
+   2.6.10 is end-of-life and hid a real YAML bug; the Go tool decodes strictly
+   and caught it.
+8. **A keypair is only useful if both halves are kept.** `dev` looked healthy on
+   `/healthz` while no authenticated request could succeed, because only the
+   public half was ever stored.
 
 ## Next concrete action
 
-1. **Re-authenticate AWS** (`aws login --region ap-southeast-2 --profile aegis`).
-   The session expired, so the authoritative `tofu plan` resource count could not
-   be produced. A plan needs credentials to render.
-2. **Run `tofu plan` and read `docs/finops/VALIDATION_WINDOW_COST.md`.** A 3-day
-   window lands at ~USD 14.11 against the USD 15.00 ceiling — 94% of it, with
-   USD 0.89 of margin. Falling back from Spot to on-demand alone breaches it.
-   Plan for **2 days**, not 3.
-3. **Only then decide whether to apply.** Applying is not authorised by the
-   ceiling; it needs its own explicit go-ahead.
+1. **Take the screenshots.** `aegis-gitops/docs/DEPLOYMENT_EKS.md` §10.1 lists
+   the six commands and §10 quotes the measured output. The ALB hostname is
+   discovered from the Ingress, not typed.
+2. **Then teardown**, in the order in `docs/finops/TEARDOWN_PLAN.md` and
+   `aegis-gitops/docs/DEPLOYMENT_EKS.md` §9. Teardown is approved only after the
+   screenshots exist.
+3. **Record the final spend** from Cost Explorer once it catches up (it lags 24
+   hours). Twenty-two hours of the window measured ~USD 4.55 against the USD 15.00
+   ceiling on 2026-12-02.
 
 Deferred and awaiting the owner, not blocking:
 
 - Q-01 — GitHub plan: stay Free with advisory controls, or pay for Team.
+- Q-05 — reviewer usernames, needed to invite collaborators.
 - AEGIS-110 — accept or amend ADR-0002 and ADR-0004.
-- AEGIS-020b — approve extending the emulator matrix.
 
 See `coordination/HANDOFF.md` for the exact prompts.

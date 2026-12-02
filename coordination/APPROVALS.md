@@ -75,6 +75,25 @@ A monthly budget of $15 does not stop spend at $15. It emails. If the cluster su
 window, the control plane alone is ~$2.40/day and the budget is breached within about a
 week. **The teardown is the control.**
 
+## Owner instruction — 2026-12-03: pre-screenshot hardening
+
+The owner read an audit of the live cluster and instructed four changes before taking showcase
+screenshots. Quoted, because the scope comes from the instruction and not from a phase gate:
+
+> "Before I take my final showcase screenshots, fix the three architectural findings from your
+> audit and verify each one live on `lab-aegis` (do **NOT** run `tofu destroy` yet)"
+
+| Task | Scope | Side effects | Cost | Status | Date |
+| --- | --- | --- | --- | --- | --- |
+| `AEGIS-072` | Enable real VPC CNI NetworkPolicy enforcement through the EKS add-on, in OpenTofu | cluster-wide CNI adoption and rolling `aws-node` update; policies begin dropping traffic | ~$0 (no new resource; transient) | **Approved** | 2026-12-03 |
+| `AEGIS-073` | Codify IMDSv2 (`http_tokens=required`, hop limit 1) in an `aws_launch_template` | node group replacement (rolling, create-before-destroy), transient extra nodes | a few cents for the overlap | **Approved** | 2026-12-03 |
+| `AEGIS-074` | Identify the `kubectl` actor deleting `prod-sim` workloads, reconcile and seed the environment | namespace-scoped writes, no AWS resource change | $0 | **Approved** | 2026-12-03 |
+| `AEGIS-075` | Update the showcase and deployment docs to the verified state, push to `aegis-gitops` | repository writes only | $0 | **Approved** | 2026-12-03 |
+
+Explicitly **not** authorised by this instruction: `tofu destroy`, any change to the spend
+ceiling, any change to repository visibility, and any claim of network isolation that is not
+backed by a packet test.
+
 ## Awaiting approval
 
 | Task | Scope | Side effects | Cost | Status | Needs |

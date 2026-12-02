@@ -1,5 +1,5 @@
 version: 2
-updated: 2026-11-24
+updated: 2026-12-03
 
 # Canonical machine-readable task state. CURRENT_STATE.md and HANDOFF.md are
 # derived from this file. Status changes belong to the lead orchestrator only.
@@ -782,6 +782,190 @@ tasks:
       - AWS session expired, so no authoritative tofu plan count exists yet.
     next_action: >-
       Re-authenticate, run tofu plan, and read the cost table before any apply.
+
+  - id: AEGIS-072
+    title: Enforce NetworkPolicy through the VPC CNI add-on
+    phase: G2
+    status: Done
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-12-03
+      reference: coordination/APPROVALS.md, "Owner instruction - 2026-12-03"
+      scope: |-
+        Adopt the vpc-cni add-on with enableNetworkPolicy=true in aegis-infrastructure,
+        add the missing ALB ingress policy in aegis-gitops, and prove both directions
+        with a packet. No tofu destroy.
+    repositories: [aegis-infrastructure, aegis-gitops]
+    requirements: [R-012]
+    decisions: [D-113]
+    acceptance:
+      - aws-node runs the aws-network-policy-agent container.
+      - >-
+        aegis-dev -> aegis-staging:50051 is denied, and the listener is proved to
+        exist first so a denial is distinguishable from a missing server.
+      - aegis-dev -> aegis-data postgres:5432 and nats:4222 still open.
+      - The ALB still serves /healthz and /readyz on the dev host.
+      - The policy objects were already in place before enforcement was switched on.
+    evidence:
+      - "aws eks describe-addon: status ACTIVE, version v1.22.4-eksbuild.14, configurationValues {enableNetworkPolicy:true}"
+      - "aws-node DaemonSet containers: aws-node, aws-eks-nodeagent, aws-network-policy-agent"
+      - "tools/verify-network-policy.sh exit 0: dev -> staging/aegis-shipment:50051 denied (RST), dev -> staging/aegis-api:8080 denied (RST), postgres:5432 and nats:4222 open, DNS resolves"
+      - "listener proof: aegis-staging/aegis-api has 2 Ready replicas, and its /readyz is a gRPC call to aegis-shipment:50051"
+      - "the denial is RST on this dataplane, not a silent DROP; the script accepts both and reports which"
+      - "ALB under enforcement: /healthz 200, /readyz 200 with Host aegis-dev.aegis.invalid"
+    blockers: []
+    next_action: >-
+      None. Re-run the script after any policy or CNI change.
+
+  - id: AEGIS-073
+    title: Codify IMDSv2 in a node launch template
+    phase: G2
+    status: Done
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-12-03
+      reference: coordination/APPROVALS.md, "Owner instruction - 2026-12-03"
+      scope: |-
+        Add aws_launch_template with http_tokens=required and hop limit 1, attach it
+        to the managed node group, and read the value back from the live instance.
+    repositories: [aegis-infrastructure]
+    requirements: [R-012]
+    decisions: [D-111]
+    acceptance:
+      - A launch template exists in the root and is attached to the node group.
+      - The live instance reports HttpTokens=required and HttpPutResponseHopLimit=1.
+      - The node group reaches ACTIVE and the nodes register.
+      - A plan immediately after apply reports no drift.
+    evidence:
+      - "launch template lab-aegis-nodes-7a70cfdd90c87d33be817474bc attached to lab-aegis-default-d3525a32c955710a4bf9ac76e5"
+      - "describe-instances on all three instances: HttpTokens=required, HttpPutResponseHopLimit=1, HttpEndpoint=enabled, SecurityGroups=[sg-03837fa5a3c939e81]"
+      - "node group ACTIVE with 3 nodes Ready; old group destroyed by create_before_destroy"
+      - "tofu plan -detailed-exitcode: No changes. Your infrastructure matches the configuration."
+    blockers: []
+    next_action: >-
+      None. The empty node security group that made the first attempt fail is
+      AEGIS-077.
+
+  - id: AEGIS-074
+    title: Identify the prod-sim deleter, reconcile and seed the environment
+    phase: G2
+    status: Done
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-12-03
+      reference: coordination/APPROVALS.md, "Owner instruction - 2026-12-03"
+      scope: |-
+        Query the EKS audit log for the actor deleting prod-sim resources, sync the
+        Argo application, seed the environment database and prove readiness.
+    repositories: [aegis-gitops]
+    requirements: [R-011]
+    decisions: [D-108]
+    acceptance:
+      - The actor, its user agent and source address are recorded.
+      - prod-sim is Synced and Healthy with both Deployments ready.
+      - The evidence is a probe through the ALB or a ready pod, not a spec.
+    evidence:
+      - "CloudWatch Logs Insights, /aws/eks/lab-aegis/cluster: delete deployments aegis-shipment and four NetworkPolicies at 2026-12-02T17:10Z by arn:aws:sts::...:assumed-role/AccountFullAccessRole/..., userAgent kubectl/v1.36.3 (darwin/arm64), sourceIP <WORKSTATION_IP>"
+      - "the same source address is this workstation's egress address (checkip.amazonaws.com); kubectl --client reports v1.36.3"
+      - "kubectl -n argocd get app prod-sim: Synced Healthy, operationState Succeeded"
+      - "kubectl -n aegis-prod-sim get deploy: aegis-api 2/2, aegis-shipment 1/1"
+      - "scripts/seed-env.sh aegis-prod-sim exit 0; schema rebuilt, role can log in, deferrable constraint verified"
+    blockers: []
+    next_action: >-
+      None. staging and prod-sim still cannot authenticate, because only dev was
+      re-keyed; see CURRENT_STATE.md.
+
+  - id: AEGIS-075
+    title: Update the showcase and deployment docs to the verified state
+    phase: G2
+    status: Done
+    owner_role: documentation
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-12-03
+      reference: coordination/APPROVALS.md, "Owner instruction - 2026-12-03"
+      scope: |-
+        Update docs/ARCHITECTURE_SHOWCASE.md and docs/DEPLOYMENT_EKS.md, including
+        the two failure modes found while making the changes. Push to aegis-gitops main.
+    repositories: [aegis-gitops]
+    requirements: [R-020]
+    decisions: [D-113]
+    acceptance:
+      - Every claim added is backed by a command and its output.
+      - The ALB ingress gap and the empty node security group are documented as findings.
+      - The commit is on zenops-labs/aegis-gitops main.
+    evidence:
+      - "aegis-gitops commit 729154e pushed to zenops-labs/aegis-gitops main"
+      - "DEPLOYMENT_EKS.md: new 6.1.2a, rewritten 6.3, 10.1 capture sequence, 11 gaps table"
+      - "ARCHITECTURE_SHOWCASE.md: 3.10 unenforced policy, 3.11 unjoinable node group, measured shape table updated"
+      - "every number in 10.1 was produced by running the command on 2026-12-03"
+    blockers: []
+    next_action: >-
+      None.
+
+  - id: AEGIS-076
+    title: Align aegis-api request validation with the domain rules
+    phase: G2
+    status: Proposed
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Not requested
+      date: 2026-12-03
+      reference: coordination/APPROVALS.md
+      scope: |-
+        Not started. Recorded from the smoke-test failure on 2026-12-03.
+    repositories: [aegis-api]
+    requirements: [R-012]
+    decisions: []
+    acceptance:
+      - >-
+        A request whose origin/destination is not 1-8 characters of A-Z/0-9, or
+        whose reference is missing or outside 4-64 characters, fails at the API
+        with a field-named 422 rather than a generic 400 from the domain.
+      - The smoke test keeps passing unchanged.
+    evidence:
+      - "observed: origin smoke-origin-55891 and no reference -> 400 bad_request, 'the domain service rejected the request as invalid', no field name"
+      - "domain rules: crates/domain/src/model.rs SiteCode 1-8 A-Z/0-9; Reference 4-64 [A-Za-z0-9-]"
+    blockers: []
+    next_action: >-
+      Ask the owner whether to widen the API's local validation to the domain
+      rules, which is the only way the error can name the field.
+
+  - id: AEGIS-077
+    title: Give the node security group an ingress rule or remove it
+    phase: G2
+    status: Proposed
+    owner_role: builder
+    major_task: false
+    approval:
+      status: Not requested
+      date: 2026-12-03
+      reference: coordination/APPROVALS.md
+      scope: |-
+        Not started. `modules/network` exports lab-aegis-nodes with no ingress rules.
+    repositories: [aegis-infrastructure]
+    requirements: [R-012]
+    decisions: [D-111]
+    acceptance:
+      - >-
+        Either the group admits the EKS cluster security group on 443 and the
+        launch template may name it, or the group is deleted so it cannot be
+        named by mistake.
+      - A node group using the result reaches ACTIVE and registers its nodes.
+    evidence:
+      - "aws ec2 describe-security-groups sg-00e0ac0c52368de63: zero ingress rules, egress only"
+      - "attaching it to the launch template produced NodeCreationFailure after 33 minutes"
+    blockers: []
+    next_action: >-
+      Ask the owner which side to take: a rule, or deletion of the unused group.
 
   - id: AEGIS-021
     title: Reconcile skills-lock.json with the installed skill files
