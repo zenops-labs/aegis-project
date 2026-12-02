@@ -3,6 +3,14 @@
 **As of:** 2026-12-03. **Phase:** G2 in progress; G3 exercised against a real
 account. The lab is **deployed and running** in `ap-southeast-2`, and the three
 architectural findings from the review are fixed and measured.
+
+**Status at the end of the 2026-12-03 pass:** the cluster is up and ready for
+screenshots, and nothing is blocked. The AWS login works. Teardown has **not** been
+run and is not approved until the owner has taken the screenshots. All repositories
+are pushed: `aegis-gitops` `2449fbe`, `aegis-infrastructure` `47ef733`. The screenshot
+procedure is `aegis-gitops` `docs/DEMO_SCREENSHOT_GUIDE.md`; the narrative is
+`docs/PROJECT_STORY.md`. The one open owner decision is whether to run
+`seed-env.sh aegis-prod-sim`, which wipes the shared database (AEGIS-074).
 **Derived from:** `coordination/tasks.yaml`. If they disagree, the registry wins and this file is stale.
 
 ## One-paragraph summary
@@ -35,9 +43,9 @@ ingress rules and makes a node group unjoinable if attached.
 | Argo CD reconciles four Applications to `Synced`/`Healthy` | `kubectl -n argocd get applications` |
 | NetworkPolicy enforcement on, ALB admitted, packet test green | D-113, `tools/verify-network-policy.sh`, AEGIS-072 |
 | IMDSv2 required, hop limit 1, cluster SG only | `aws ec2 describe-instances` on all three nodes, AEGIS-073 |
-| `prod-sim` identified, synced and seeded | audit-log query, AEGIS-074 |
+| `prod-sim` deleter identified as this workstation's own `kubectl` under the admin role, not an external actor; synced | audit-log query, AEGIS-074. Seed from an earlier session; not re-run, because it wipes the shared database |
 | End-to-end path through the ALB, 8 of 8 steps | `scripts/smoke-test.sh aegis-dev` |
-| Showcase and deployment docs updated to the measured state | `aegis-gitops` commit `729154e` |
+| Showcase and deployment docs updated to the measured state | `aegis-gitops` commit `7d4fa20` on `origin/main` |
 
 ## Not done, deliberately
 

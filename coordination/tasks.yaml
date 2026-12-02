@@ -801,7 +801,7 @@ tasks:
     requirements: [R-012]
     decisions: [D-113]
     acceptance:
-      - aws-node runs the aws-network-policy-agent container.
+      - aws-node runs the network policy agent, the aws-eks-nodeagent container.
       - >-
         aegis-dev -> aegis-staging:50051 is denied, and the listener is proved to
         exist first so a denial is distinguishable from a missing server.
@@ -810,14 +810,16 @@ tasks:
       - The policy objects were already in place before enforcement was switched on.
     evidence:
       - "aws eks describe-addon: status ACTIVE, version v1.22.4-eksbuild.14, configurationValues {enableNetworkPolicy:true}"
-      - "aws-node DaemonSet containers: aws-node, aws-eks-nodeagent, aws-network-policy-agent"
+      - "aws-node DaemonSet containers: aws-node, aws-eks-nodeagent. The second is the policy agent: image aws-network-policy-agent:v1.4.0-eksbuild.4, args --enable-network-policy=true. The earlier note listing a third container named aws-network-policy-agent was wrong; that is the image name."
+      - "re-measured 2026-12-03 with tools/verify-network-policy.sh exit 0 (dev -> staging:50051 and :8080 RST, postgres:5432 and nats:4222 open, DNS resolves)"
       - "tools/verify-network-policy.sh exit 0: dev -> staging/aegis-shipment:50051 denied (RST), dev -> staging/aegis-api:8080 denied (RST), postgres:5432 and nats:4222 open, DNS resolves"
       - "listener proof: aegis-staging/aegis-api has 2 Ready replicas, and its /readyz is a gRPC call to aegis-shipment:50051"
       - "the denial is RST on this dataplane, not a silent DROP; the script accepts both and reports which"
       - "ALB under enforcement: /healthz 200, /readyz 200 with Host aegis-dev.aegis.invalid"
     blockers: []
     next_action: >-
-      None. Re-run the script after any policy or CNI change.
+      None. Re-run tools/verify-network-policy.sh after any policy or CNI change.
+      Kernel evidence is in aegis-gitops docs/ARCHITECTURE_SHOWCASE.md section 3.12.
 
   - id: AEGIS-073
     title: Codify IMDSv2 in a node launch template
@@ -845,15 +847,17 @@ tasks:
       - "describe-instances on all three instances: HttpTokens=required, HttpPutResponseHopLimit=1, HttpEndpoint=enabled, SecurityGroups=[sg-03837fa5a3c939e81]"
       - "node group ACTIVE with 3 nodes Ready; old group destroyed by create_before_destroy"
       - "tofu plan -detailed-exitcode: No changes. Your infrastructure matches the configuration."
+      - "re-measured 2026-12-03: describe-instances on the three running nodes returns HttpTokens=required, hop limit 1, endpoint enabled; describe-nodegroup launchTemplate version 2, no health issues"
+      - "the IaC is aegis-infrastructure commit 47ef733, on the local branch only; tofu validate and the no-change plan were run against that code"
     blockers: []
     next_action: >-
-      None. The empty node security group that made the first attempt fail is
-      AEGIS-077.
+      None. The empty node security group that made the first attempt fail is AEGIS-077.
+      The code is on zenops-labs/aegis-infrastructure main as 47ef733.
 
   - id: AEGIS-074
     title: Identify the prod-sim deleter, reconcile and seed the environment
     phase: G2
-    status: Done
+    status: In progress
     owner_role: builder
     major_task: false
     approval:
@@ -871,15 +875,19 @@ tasks:
       - prod-sim is Synced and Healthy with both Deployments ready.
       - The evidence is a probe through the ALB or a ready pod, not a spec.
     evidence:
-      - "CloudWatch Logs Insights, /aws/eks/lab-aegis/cluster: delete deployments aegis-shipment and four NetworkPolicies at 2026-12-02T17:10Z by arn:aws:sts::...:assumed-role/AccountFullAccessRole/..., userAgent kubectl/v1.36.3 (darwin/arm64), sourceIP <WORKSTATION_IP>"
+      - "CloudWatch Logs Insights, /aws/eks/lab-aegis/cluster: delete deployments aegis-shipment and four NetworkPolicies at 2026-12-02T17:10Z by arn:aws:sts::...:assumed-role/AccountFullAccessRole/..., userAgent kubectl/v1.36.3 (darwin/arm64), sourceIP <operator workstation egress address, redacted>"
       - "the same source address is this workstation's egress address (checkip.amazonaws.com); kubectl --client reports v1.36.3"
       - "kubectl -n argocd get app prod-sim: Synced Healthy, operationState Succeeded"
       - "kubectl -n aegis-prod-sim get deploy: aegis-api 2/2, aegis-shipment 1/1"
-      - "scripts/seed-env.sh aegis-prod-sim exit 0; schema rebuilt, role can log in, deferrable constraint verified"
-    blockers: []
+      - "scripts/seed-env.sh aegis-prod-sim exit 0; schema rebuilt, role can log in, deferrable constraint verified (recorded in an earlier session; not re-run on 2026-12-03)"
+      - "2026-12-03 re-query of the audit log for deletes in aegis-prod-sim over 48 hours: every one is either a controller or kubelet action, or a kubectl/v1.36.3 (darwin/arm64) request under AccountFullAccessRole between 2026-12-02 16:52Z and 17:10Z. None after 17:10Z. No kubectl, verify or smoke process was running locally at that time."
+      - "2026-12-03: all four Argo CD applications read Synced/Healthy at the start of the session (dev, staging, prod-sim, platform-data)"
+    blockers:
+      - "scripts/seed-env.sh deletes the shared aegis-data postgres pod. Postgres uses emptyDir, so the seed wipes the data of every environment, including dev. prod-sim is already Synced and Healthy, so the seed is not needed for the Argo goal. It runs only on an owner decision."
     next_action: >-
-      None. staging and prod-sim still cannot authenticate, because only dev was
-      re-keyed; see CURRENT_STATE.md.
+      Owner decision: run the seed or not. staging and prod-sim still cannot authenticate,
+      because only dev was re-keyed; see CURRENT_STATE.md. The Argo CD applications were
+      re-read at the end of the 2026-12-03 pass and were 4 of 4 Synced and Healthy.
 
   - id: AEGIS-075
     title: Update the showcase and deployment docs to the verified state
@@ -906,9 +914,12 @@ tasks:
       - "DEPLOYMENT_EKS.md: new 6.1.2a, rewritten 6.3, 10.1 capture sequence, 11 gaps table"
       - "ARCHITECTURE_SHOWCASE.md: 3.10 unenforced policy, 3.11 unjoinable node group, measured shape table updated"
       - "every number in 10.1 was produced by running the command on 2026-12-03"
+      - "aegis-gitops commit 7d4fa20 pushed to zenops-labs/aegis-gitops main (fast-forward from 729154e): DEPLOYMENT_EKS.md 6.1.2 and 6.3 now carry the measured enforcement container and the IMDS checks; ARCHITECTURE_SHOWCASE.md names the aws-eks-nodeagent container"
+      - "2026-12-03 live: scripts/smoke-test.sh aegis-dev exit 0, 8 of 8 PASS through k8s-aegisdev-aegisapi-b46f9b1454-416596192.ap-southeast-2.elb.amazonaws.com (healthz 200, readyz 200, create 201, replay 200 same id, two legal transitions 200, illegal 409, events 3). The script ran unmodified; only its ingress lookup was answered by a discovery-only shim outside the repo."
     blockers: []
     next_action: >-
-      None.
+      None. Screenshot procedure: aegis-gitops docs/DEMO_SCREENSHOT_GUIDE.md. Narrative:
+      docs/PROJECT_STORY.md. Both pushed to aegis-gitops main as 2449fbe.
 
   - id: AEGIS-076
     title: Align aegis-api request validation with the domain rules

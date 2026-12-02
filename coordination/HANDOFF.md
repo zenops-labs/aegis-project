@@ -3,6 +3,43 @@
 **For:** the next agent or the next human picking this up.
 **Read first:** `coordination/CURRENT_STATE.md`, then `coordination/APPROVALS.md`, then `coordination/tasks.yaml`.
 
+## Verification pass, 2026-12-03 (resume here)
+
+**Status:** not stuck. The AWS login was renewed during the pass. Nothing in AWS was
+changed by this pass, and `tofu destroy` was not run and is not approved. The
+`aegis-infrastructure` commit `47ef733` has since been pushed, so the "not pushed"
+items below are closed.
+
+### What was checked live, and what it showed
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| NetworkPolicy enforcement is on | Yes. The enforcer is the `aws-eks-nodeagent` container, image `aws-network-policy-agent:v1.4.0-eksbuild.4`, `--enable-network-policy=true` | `kubectl -n kube-system get ds aws-node`; `aws eks describe-addon` ACTIVE, `enableNetworkPolicy: "true"` |
+| Packet test | Passes, exit 0. Cross-namespace denied with RST, not a silent drop. Data plane and DNS open | `aegis-gitops/tools/verify-network-policy.sh` |
+| IMDSv2 codified | Yes, in `aegis-infrastructure` commit `47ef733`, local only. `tofu plan` reads no changes. All three instances `HttpTokens=required`, hop limit 1 | `tofu plan -detailed-exitcode` in `envs/lab`, exit 0; `describe-instances` |
+| prod-sim deleter | This workstation's `kubectl/v1.36.3 (darwin/arm64)` under `AccountFullAccessRole`, between 2026-12-02 16:52Z and 17:10Z. No later deletes. No local `kubectl`, `verify` or `smoke` process running | CloudWatch `/aws/eks/lab-aegis/cluster`, `kube-apiserver-audit` streams |
+| ALB end to end | 8 of 8 PASS, exit 0 | `scripts/smoke-test.sh aegis-dev` with a discovery-only shim outside the repo |
+| ALB health | `/healthz` 200, `/readyz` 200, unauthenticated create 401 | `curl` to the ALB host |
+| Argo CD applications | 4 of 4 `Synced` / `Healthy` at the start of the session. Not re-read after the login expired | `kubectl -n argocd get applications` |
+
+### Decisions the owner must make
+
+1. **Done:** `aegis-infrastructure` `47ef733` is on `zenops-labs/aegis-infrastructure`
+   `main`. The owner asked for it in the 2026-12-03 instruction. No owner decision is open.
+2. **Seed `prod-sim` or not.** `scripts/seed-env.sh aegis-prod-sim` deletes the
+   shared `aegis-data` Postgres pod. The database is `emptyDir`, so the seed wipes
+   every environment's data, including `dev`, which the screenshots use. `prod-sim`
+   is already `Synced` and `Healthy`, so the seed is not needed for the Argo goal.
+   I did not run it. If you want it, expect `dev` data to be gone and the smoke test
+   to need re-running.
+
+### What the next agent must not do
+
+- Do not treat the `aws-network-policy-agent` name as a container. It is the image.
+- Do not re-state the denial as a timeout. It is an RST on this dataplane.
+- Do not put the account ID, the workstation's public IP or the `lt-` template ID
+  into any committed document. The showcase deliberately omits them.
+
 ## AEGIS-072 / 073 / 074 / 075 — enforcement, IMDSv2, prod-sim, docs (2026-12-03)
 
 **State:** Done, measured on the live cluster. Cluster `lab-aegis` is still
