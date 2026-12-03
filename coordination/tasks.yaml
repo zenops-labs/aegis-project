@@ -844,7 +844,7 @@ tasks:
       - A plan immediately after apply reports no drift.
     evidence:
       - "launch template lab-aegis-nodes-7a70cfdd90c87d33be817474bc attached to lab-aegis-default-d3525a32c955710a4bf9ac76e5"
-      - "describe-instances on all three instances: HttpTokens=required, HttpPutResponseHopLimit=1, HttpEndpoint=enabled, SecurityGroups=[sg-03837fa5a3c939e81]"
+      - "describe-instances on all three instances: HttpTokens=required, HttpPutResponseHopLimit=1, HttpEndpoint=enabled, SecurityGroups=[<CLUSTER_SG_ID>]"
       - "node group ACTIVE with 3 nodes Ready; old group destroyed by create_before_destroy"
       - "tofu plan -detailed-exitcode: No changes. Your infrastructure matches the configuration."
       - "re-measured 2026-12-03: describe-instances on the three running nodes returns HttpTokens=required, hop limit 1, endpoint enabled; describe-nodegroup launchTemplate version 2, no health issues"
@@ -992,3 +992,136 @@ tasks:
       - The lockfile hashes match the installed files, or the skills are reinstalled from pinned revisions.
       - docs/research/SKILL_AUDIT.md records the outcome.
     next_action: Needs approval; the current hashes do not verify.
+
+  - id: AEGIS-130
+    title: Assess current production-readiness gaps across all five repositories
+    phase: G1
+    status: Done
+    owner_role: lead
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: Read-only local review and local report/handoff updates; hosted state unverified due to API connectivity failure.
+    repositories: [aegis-project, aegis-api, aegis-shipment, aegis-infrastructure, aegis-gitops]
+    requirements: [R-004, R-005, R-006, R-008, R-011, R-012, R-013, R-016, R-020]
+    acceptance:
+      - Current local state and evidence limits are recorded.
+      - Blocking gaps and evidence needed to close them are documented.
+      - No production-readiness claim is made from the learning-lab plan.
+    evidence:
+      - coordination/reports/AEGIS-130/production-readiness-gap-review.md
+    next_action: Close the G1 decisions and revisit readiness after verified implementation evidence exists.
+
+  - id: AEGIS-131
+    title: Specify local deployment readiness and the AWS entry gate
+    phase: G1
+    status: In review
+    owner_role: planner
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: Local readiness review and implementation handoff documentation.
+    repositories: [aegis-project]
+    dependencies: [AEGIS-130]
+    requirements: [R-003, R-004, R-005, R-006, R-009, R-011, R-012, R-013, R-014, R-015, R-017, R-018, R-019, R-020]
+    acceptance:
+      - The Markdown handoff records inspected evidence and open decisions.
+      - Each implementation packet has a repository, prerequisites, scope, outcome and observable acceptance.
+      - Local runtime, emulator API acceptance and real AWS verification have distinct gates.
+    evidence:
+      - docs/DEPLOYMENT_READINESS_PLAN.md
+    next_action: Reconcile Packet 0 with active branches and use the registry to dispatch approved work.
+
+  - id: AEGIS-132
+    title: Implement the local release work for aegis-project
+    phase: G2
+    status: In progress
+    owner_role: lead
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: Local-only completion within the approved repository scope.
+    repositories: [aegis-project]
+    requirements: [R-006, R-009, R-015, R-020]
+    acceptance:
+      - Repository deliverables are integrated against the v1 contract and checked with recorded commands and results.
+      - Any failed or unexecuted deployment gate is recorded in the handoff.
+    next_action: Implement the approved local slice and record evidence.
+
+  - id: AEGIS-133
+    title: Implement the local release work for aegis-shipment
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: Local-only completion within the approved repository scope.
+    repositories: [aegis-shipment]
+    requirements: [R-006, R-009, R-015, R-020]
+    acceptance:
+      - Repository deliverables are integrated against the v1 contract and checked with recorded commands and results.
+      - Any failed or unexecuted deployment gate is recorded in the handoff.
+    next_action: Implement the approved local slice and record evidence.
+
+  - id: AEGIS-134
+    title: Implement the local release work for aegis-api
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: Local-only completion within the approved repository scope.
+    repositories: [aegis-api]
+    requirements: [R-006, R-009, R-015, R-020]
+    acceptance:
+      - Repository deliverables are integrated against the v1 contract and checked with recorded commands and results.
+      - Any failed or unexecuted deployment gate is recorded in the handoff.
+    next_action: Implement the approved local slice and record evidence.
+
+  - id: AEGIS-135
+    title: Implement the local release work for aegis-gitops
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: Local-only completion within the approved repository scope.
+    repositories: [aegis-gitops]
+    requirements: [R-006, R-009, R-015, R-020]
+    acceptance:
+      - Repository deliverables are integrated against the v1 contract and checked with recorded commands and results.
+      - Any failed or unexecuted deployment gate is recorded in the handoff.
+    next_action: Implement the approved local slice and record evidence.
+
+  - id: AEGIS-136
+    title: Implement the local release work for aegis-infrastructure
+    phase: G2
+    status: In progress
+    owner_role: builder
+    major_task: true
+    approval:
+      status: Approved
+      date: 2026-11-25
+      reference: coordination/APPROVALS.md
+      scope: Local-only completion within the approved repository scope.
+    repositories: [aegis-infrastructure]
+    requirements: [R-006, R-009, R-015, R-020]
+    acceptance:
+      - Repository deliverables are integrated against the v1 contract and checked with recorded commands and results.
+      - Any failed or unexecuted deployment gate is recorded in the handoff.
+    next_action: Implement the approved local slice and record evidence.
