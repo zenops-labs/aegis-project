@@ -4,6 +4,14 @@
 account. The lab is **deployed and running** in `ap-southeast-2`, and the three
 architectural findings from the review are fixed and measured.
 
+**Publication, 2026-12-03 (AEGIS-101).** All five `zenops-labs` repositories are
+**PUBLIC**, approved in `coordination/APPROVALS.md`. Before the flip, the workstation IP
+was removed from `aegis-project` history (`main` `8fa0361` to `2deaa5e`) and the
+`Co-Authored-By` trailers were removed from the six `aegis-gitops` PR #1 commits (merged as
+`1b09886`). GitHub may still cache the pre-rewrite commits. Local work that is **not** on
+GitHub, from a parallel 2025-11-24/25 line kept in `.delta/clones/`, is recorded in
+`coordination/HANDOFF.md` and archived; it is not published.
+
 **Status after the 2026-12-03 teardown:** the `lab-aegis` EKS cluster, its Spot node
 group, the ALB and its target group, the NAT gateway, the Elastic IP, the worker
 instances and the VPC with its subnets are **destroyed**. Live checks in

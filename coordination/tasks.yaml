@@ -972,7 +972,7 @@ tasks:
         named by mistake.
       - A node group using the result reaches ACTIVE and registers its nodes.
     evidence:
-      - "aws ec2 describe-security-groups sg-00e0ac0c52368de63: zero ingress rules, egress only"
+      - "aws ec2 describe-security-groups <INTERNAL_SG_ID>: zero ingress rules, egress only"
       - "attaching it to the launch template produced NodeCreationFailure after 33 minutes"
     blockers: []
     next_action: >-
@@ -1013,6 +1013,29 @@ tasks:
     evidence:
       - coordination/reports/AEGIS-130/production-readiness-gap-review.md
     next_action: Close the G1 decisions and revisit readiness after verified implementation evidence exists.
+
+  - id: AEGIS-101
+    title: Publish the five zenops-labs repositories as public
+    phase: G5
+    status: Done
+    next_action: "None for the publication. GitHub may still cache pre-rewrite commits; ask GitHub Support to purge them if the IP must be fully removed."
+    owner_role: lead
+    major_task: false
+    approval:
+      status: Approved
+      date: 2026-12-03
+      reference: coordination/APPROVALS.md
+      scope: Visibility change of all five repositories from PRIVATE to PUBLIC, after the workstation IP was removed from aegis-project history and the trailers from PR #1 were removed.
+    repositories: [aegis-project, aegis-api, aegis-shipment, aegis-infrastructure, aegis-gitops]
+    requirements: []
+    acceptance:
+      - All five repositories report PUBLIC from gh repo list zenops-labs.
+      - The workstation IP is absent from aegis-project history on main.
+      - The accepted identifiers are recorded in APPROVALS.md, not discovered later.
+    evidence:
+      - "gh repo list zenops-labs --json name,visibility: all five PUBLIC"
+      - "git log --branches -S 112.134.158.234 in a fresh clone of aegis-project: no output"
+      - "aegis-gitops PR #1 merged as 1b09886 with the trailers removed; aegis-project PR #1 merged as 2130902"
 
   - id: AEGIS-131
     title: Specify local deployment readiness and the AWS entry gate

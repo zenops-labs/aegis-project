@@ -3,6 +3,21 @@
 **For:** the next agent or the next human picking this up.
 **Read first:** `coordination/CURRENT_STATE.md`, then `coordination/APPROVALS.md`, then `coordination/tasks.yaml`.
 
+## Publication and local cleanup, 2026-12-03 (read this first)
+
+- All five repositories are PUBLIC (AEGIS-101). The approval is in `APPROVALS.md`.
+- `aegis-project` `main` is at `fa8f67d` or later. It holds AEGIS-130 to AEGIS-136 and the
+  AEGIS-101 registry entry. `tasks.yaml` has no live security group IDs.
+- **Not published, deliberately.** The local `contracts/` tree and `DEPLOYMENT_READINESS_PLAN.md`
+  in the e2e folder differ from the canonical `shipment.proto` on `main`. A contract change needs
+  its own decision under ADR-0003 rule 1. They are kept in the local archive.
+- **Unpushed local line.** Each repository has a second clone at `.delta/clones/h6b5a2kkp0w5/`
+  with commits that are not on `origin/main`: aegis-project 14, aegis-api 7, aegis-shipment 13,
+  aegis-infrastructure 7, aegis-gitops 9, plus uncommitted files in two of them. Nothing in this
+  work was pushed. Do not delete those clones without an owner decision.
+- Local folders were **not** deleted in this pass, for the reason above. The archive holds a
+  copy of each folder, including `.delta/`.
+
 ## Verification pass, 2026-12-03 (resume here)
 
 **Status:** not stuck. The AWS login was renewed during the pass. Nothing in AWS was
