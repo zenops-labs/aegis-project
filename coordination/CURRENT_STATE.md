@@ -4,13 +4,45 @@
 account. The lab is **deployed and running** in `ap-southeast-2`, and the three
 architectural findings from the review are fixed and measured.
 
-**Status at the end of the 2026-12-03 pass:** the cluster is up and ready for
-screenshots, and nothing is blocked. The AWS login works. Teardown has **not** been
-run and is not approved until the owner has taken the screenshots. All repositories
-are pushed: `aegis-gitops` `2449fbe`, `aegis-infrastructure` `47ef733`. The screenshot
-procedure is `aegis-gitops` `docs/DEMO_SCREENSHOT_GUIDE.md`; the narrative is
-`docs/PROJECT_STORY.md`. The one open owner decision is whether to run
-`seed-env.sh aegis-prod-sim`, which wipes the shared database (AEGIS-074).
+**Status after the 2026-12-03 teardown:** the `lab-aegis` EKS cluster, its Spot node
+group, the ALB and its target group, the NAT gateway, the Elastic IP, the worker
+instances and the VPC with its subnets are **destroyed**. Live checks in
+`ap-southeast-2` after the run: zero EKS clusters, zero load balancers, zero target
+groups, zero instances tagged for `lab-aegis`, zero NAT gateways, zero Elastic IPs.
+
+**Completed in a second run.** The first `tofu destroy` exited 1 because six ECR
+repositories still held images. The owner decided to delete them, so the script now
+empties every repository in the stack's state before the destroy. The second run
+exited 0: `Destroy complete! Resources: 7 destroyed`. The six ECR repositories are gone,
+and the `envs/lab` state is empty. The KMS key `lab-aegis at-rest encryption` is
+**pending deletion**, with the deletion date set by its 7-day window. The control-plane
+log group `/aws/eks/lab-aegis/cluster` is retained by design and bills pennies, not
+hourly.
+
+The local kubeconfig has no `lab-aegis` contexts left.
+
+**Teardown script fixes**, in `aegis-gitops` PR #1 (`docs/screenshot-index`, `1ae84f5`
+and `107a6af`): the ALB check previously hid AWS errors, so one failed call read as zero
+load balancers. The first run hit this, and the destroy waited about 18 minutes on
+subnets that the live ALB still held. The ALB check now fails closed. The script also
+removes orphaned target groups and prunes the kubeconfig after a clean destroy. A VPC
+delete also stalled on two controller-created security groups that the controller had
+not removed. Both were tagged `lab-aegis` and were deleted by hand.
+
+**Screenshots.** The set is in `aegis-gitops` `docs/screenshots/` on PR #1, with the
+index in `docs/SCREENSHOT_INDEX.md` and the checklist in `docs/REDACTION_CHECKLIST.md`.
+Three planned images were skipped in favour of immediate teardown: `05b-target-group-
+healthy.png`, `31-outbox-row-count.png` and `32-teardown-summary.png`.
+
+**Git history.** The raw VPC ID first appears in `698a44d` and the cluster security
+group ID in `729154e`, both on `origin/main`. Squashing PR #1 does not remove them.
+Every commit on `origin/main` carries the operator's commit email in its metadata. A
+rewrite would need explicit owner approval, and this repository's rules do not permit it
+without that.
+
+**Still open:** whether to run `seed-env.sh aegis-prod-sim`, which wipes the shared
+database (AEGIS-074). Git history stays as it is, by owner decision: the VPC and SG IDs
+and the commit email are accepted, and nothing on `origin/main` is rewritten.
 **Derived from:** `coordination/tasks.yaml`. If they disagree, the registry wins and this file is stale.
 
 ## One-paragraph summary
