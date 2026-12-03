@@ -94,6 +94,38 @@ Explicitly **not** authorised by this instruction: `tofu destroy`, any change to
 ceiling, any change to repository visibility, and any claim of network isolation that is not
 backed by a packet test.
 
+## Owner instruction — 2026-12-03: publication
+
+This section supersedes the visibility limit of `AEGIS-100` (which approved private
+repositories with "no visibility change"). It does not change anything else `AEGIS-100`
+approved. The owner gave this approval in a written message on 2026-12-03 that listed each
+decision below. The words are the owner's; this file records the decisions, not a quote.
+
+Recorded decisions, made by the owner and not by the agent:
+
+- Git history is **accepted as it is**, with two exceptions the owner approved for rewrite:
+  the workstation IP `112.134.158.234` is redacted from `aegis-project` history, and the
+  `Co-Authored-By` trailers are removed from the six `aegis-gitops` PR #1 commits.
+- The operator commit email is accepted as public metadata.
+- The VPC and security group IDs that appear in history are accepted as public metadata.
+  They identify a lab VPC and cluster security group that have been destroyed. They are not
+  account identifiers. The AWS account ID is not recorded anywhere in this file.
+
+| Task | Scope | Side effects | Cost | Status | Date | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| `AEGIS-101` | Change the visibility of all five `zenops-labs` repositories from PRIVATE to PUBLIC: `aegis-project`, `aegis-api`, `aegis-shipment`, `aegis-infrastructure`, `aegis-gitops` | repository visibility on GitHub; source code and history become readable by anyone; no collaborator invite, no publishing outside GitHub | $0 | **Approved** | 2026-12-03 | owner's written approval message, 2026-12-03, listing this decision |
+
+Accepted identifiers, recorded so a later reader knows they were seen and allowed:
+
+- Operator commit email: `warunaudarasam2003@gmail.com` (author metadata on every commit on `origin/main`).
+- VPC: `vpc-077337fc53d932c8a` (in `aegis-gitops` history at `698a44d` and `729154e`).
+- Cluster security group: `sg-03837fa5a3c939e81` (in `aegis-gitops` history, and in the
+  `aegis-project` tree at `coordination/tasks.yaml`).
+
+Rollback: `gh repo edit zenops-labs/<name> --visibility private --accept-visibility-change-consequences`.
+Making a repository private again does not remove copies that were cloned or indexed while it
+was public. This is the reason the approval exists.
+
 ## Awaiting approval
 
 | Task | Scope | Side effects | Cost | Status | Needs |
